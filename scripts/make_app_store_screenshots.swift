@@ -55,7 +55,7 @@ for shot in shots {
     context.imageInterpolation = .high
 
     let target = NSRect(x: 0, y: 0, width: shot.width, height: shot.height)
-    NSColor(calibratedRed: 0.018, green: 0.031, blue: 0.075, alpha: 1).setFill()
+    NSColor(calibratedRed: 0.055, green: 0.058, blue: 0.063, alpha: 1).setFill()
     target.fill()
 
     let sourcePixels = source.representations.first.map {
@@ -77,9 +77,9 @@ for shot in shots {
 
     let band = NSRect(x: 0, y: shot.height - shot.bandHeight, width: shot.width, height: shot.bandHeight)
     let gradient = NSGradient(colorsAndLocations:
-        (NSColor(calibratedRed: 0.035, green: 0.071, blue: 0.16, alpha: 0.98), 0),
-        (NSColor(calibratedRed: 0.045, green: 0.025, blue: 0.13, alpha: 0.96), 0.72),
-        (NSColor(calibratedRed: 0.03, green: 0.02, blue: 0.09, alpha: 0), 1)
+        (NSColor(calibratedRed: 0.055, green: 0.058, blue: 0.063, alpha: 0.99), 0),
+        (NSColor(calibratedRed: 0.072, green: 0.076, blue: 0.083, alpha: 0.96), 0.72),
+        (NSColor(calibratedRed: 0.055, green: 0.058, blue: 0.063, alpha: 0), 1)
     )!
     gradient.draw(in: band, angle: -90)
 
