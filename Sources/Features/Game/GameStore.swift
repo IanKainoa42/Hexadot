@@ -42,6 +42,10 @@ final class GameStore {
     var hintIndex: Int?
     var hintReason: String?
     var hapticTrigger = 0
+    var isOnlineGame = false
+    var onlineLocalSeat: Int?
+    var isOnlineSubmitting = false
+    var onlineTurnCompleted: ((OnlineMatchSnapshot, Bool) -> Void)?
 
     private var generation = 0
     private var actionTask: Task<Void, Never>?
@@ -59,11 +63,19 @@ final class GameStore {
 
     var currentTheme: PlayerTheme { PlayerTheme.all[currentPlayer] }
 
+    var canCurrentDeviceAct: Bool {
+        guard !isBusy, !isGameOver, !isOnlineSubmitting, !isCurrentPlayerAI else { return false }
+        return !isOnlineGame || onlineLocalSeat == currentPlayer
+    }
+
     func newGame(settings newSettings: GameSettings? = nil) {
         actionTask?.cancel()
         aiTask?.cancel()
         timerTask?.cancel()
         replayTask?.cancel()
+        isOnlineGame = false
+        onlineLocalSeat = nil
+        isOnlineSubmitting = false
         if let newSettings { settings = newSettings }
         generation += 1
         coordinates = CascadeEngine.coordinates(radius: settings.boardSize.radius)
@@ -110,12 +122,12 @@ final class GameStore {
     }
 
     func selectMove(_ move: MomentumMove) {
-        guard !isBusy, !isGameOver, !isCurrentPlayerAI, charge(for: move) != 0 else { return }
+        guard canCurrentDeviceAct, charge(for: move) != 0 else { return }
         selectedMove = move
     }
 
     func tapCell(_ index: Int) {
-        guard cells.indices.contains(index), !isBusy, !isGameOver, !isCurrentPlayerAI else { return }
+        guard cells.indices.contains(index), canCurrentDeviceAct else { return }
         let move = selectedMove
         let me = currentPlayer
         let cell = cells[index]
@@ -209,7 +221,8 @@ final class GameStore {
     }
 
     private var isCurrentPlayerAI: Bool {
-        aiSeats.indices.contains(currentPlayer) && aiSeats[currentPlayer]
+        if isOnlineGame { return false }
+        return aiSeats.indices.contains(currentPlayer) && aiSeats[currentPlayer]
     }
 
     private func spend(_ move: MomentumMove) {
@@ -331,12 +344,20 @@ final class GameStore {
             isGameOver = true
             winner = withOrbs.first ?? mover
             refreshHint()
+            if isOnlineGame {
+                isOnlineSubmitting = true
+                onlineTurnCompleted?(onlineSnapshot(), true)
+            }
             beginReplay()
             return
         }
 
         advanceTurn()
         refreshHint()
+        if isOnlineGame {
+            isOnlineSubmitting = true
+            onlineTurnCompleted?(onlineSnapshot(), false)
+        }
         beginTurnAutomation()
     }
 
@@ -364,6 +385,13 @@ final class GameStore {
         timerTask?.cancel()
         aiTask?.cancel()
         guard !isGameOver, !isBusy else { return }
+        if isOnlineGame {
+            timerProgress = 1
+            status = onlineLocalSeat == currentPlayer
+                ? "Your turn as \(currentTheme.name)."
+                : "Waiting for \(currentTheme.name)."
+            return
+        }
         if isCurrentPlayerAI {
             status = "\(currentTheme.name) AI is thinking…"
             let token = generation
@@ -432,7 +460,7 @@ final class GameStore {
     }
 
     private func refreshHint() {
-        guard settings.hintsEnabled, !isBusy, !isGameOver, !isCurrentPlayerAI,
+        guard settings.hintsEnabled, canCurrentDeviceAct,
               let best = bestSeedMove(for: currentPlayer, randomized: false) else {
             hintIndex = nil
             hintReason = nil
@@ -508,5 +536,79 @@ final class GameStore {
     private func pause(milliseconds: Int) async {
         guard milliseconds > 0 else { return }
         try? await Task.sleep(for: .milliseconds(milliseconds))
+    }
+
+    func startOnlineMatch(players: Int, localSeat: Int, currentPlayer: Int) {
+        var onlineSettings = settings
+        onlineSettings.players = players
+        onlineSettings.aiSeats = Array(repeating: false, count: players)
+        onlineSettings.turnMemory = .off
+        newGame(settings: onlineSettings)
+        isOnlineGame = true
+        onlineLocalSeat = localSeat
+        self.currentPlayer = currentPlayer
+        aiSeats = Array(repeating: false, count: players)
+        beginTurnAutomation()
+        refreshHint()
+    }
+
+    func applyOnline(snapshot: OnlineMatchSnapshot, localSeat: Int) {
+        actionTask?.cancel()
+        aiTask?.cancel()
+        timerTask?.cancel()
+        replayTask?.cancel()
+        generation += 1
+        settings = snapshot.settings
+        coordinates = CascadeEngine.coordinates(radius: settings.boardSize.radius)
+        adjacency = CascadeEngine.adjacency(for: coordinates)
+        cells = snapshot.cells
+        currentPlayer = snapshot.currentPlayer
+        moveCharges = snapshot.moveCharges
+        hasMoved = snapshot.hasMoved
+        everOwned = snapshot.everOwned
+        alive = snapshot.alive
+        aiSeats = Array(repeating: false, count: settings.players)
+        isGameOver = snapshot.isGameOver
+        winner = snapshot.winner
+        status = snapshot.status
+        isBusy = false
+        isOnlineGame = true
+        onlineLocalSeat = localSeat
+        isOnlineSubmitting = false
+        selectedMove = .seed
+        exploding = []
+        flights = []
+        feedback = [:]
+        timerProgress = 1
+        lastSeed = nil
+        lastMover = nil
+        lastMoveIndex = nil
+        beginTurnAutomation()
+        refreshHint()
+    }
+
+    func onlineSnapshot() -> OnlineMatchSnapshot {
+        OnlineMatchSnapshot(
+            version: OnlineMatchSnapshot.currentVersion,
+            settings: settings,
+            cells: cells,
+            currentPlayer: currentPlayer,
+            moveCharges: moveCharges,
+            hasMoved: hasMoved,
+            everOwned: everOwned,
+            alive: alive,
+            isGameOver: isGameOver,
+            winner: winner,
+            status: status
+        )
+    }
+
+    func onlineSubmissionDidFinish(message: String) {
+        isOnlineSubmitting = false
+        status = message
+    }
+
+    func leaveOnlineMatch() {
+        newGame(settings: GameSettings())
     }
 }

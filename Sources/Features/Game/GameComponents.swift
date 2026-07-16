@@ -15,7 +15,7 @@ struct PlayerScoreboard: View {
                             .shadow(color: theme.color, radius: 4)
                         Text(theme.name)
                             .font(.subheadline.weight(.semibold))
-                        Text(store.aiSeats.indices.contains(player) && store.aiSeats[player] ? "AI" : "YOU")
+                        Text(seatLabel(player))
                             .font(.caption2.weight(.bold))
                             .foregroundStyle(.secondary)
                         Text(store.displayedScore(player))
@@ -72,7 +72,7 @@ struct MomentumBar: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        .disabled(store.charge(for: move) == 0 || store.isBusy || store.isGameOver)
+                        .disabled(store.charge(for: move) == 0 || !store.canCurrentDeviceAct)
                         .opacity(store.charge(for: move) == 0 ? 0.4 : 1)
                     }
                 }
@@ -83,6 +83,14 @@ struct MomentumBar: View {
                 .foregroundStyle(AppTheme.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+}
+
+private extension PlayerScoreboard {
+    func seatLabel(_ player: Int) -> String {
+        if store.aiSeats.indices.contains(player), store.aiSeats[player] { return "AI" }
+        if store.isOnlineGame { return store.onlineLocalSeat == player ? "YOU" : "ONLINE" }
+        return "YOU"
     }
 }
 

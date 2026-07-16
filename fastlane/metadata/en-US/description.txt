@@ -13,12 +13,15 @@ Cracked hexes can collapse into voids, changing critical mass and reshaping futu
 
 PLAY YOUR WAY
 • Solo against computer-controlled opponents
-• Pass-and-play with up to four players
+• Three free games every day
+• Optional Full Game unlock for unlimited play
+• Pass-and-play with up to four human players in Full Game
+• Game Center turn-based matches with up to four humans in Full Game
 • Multiple board sizes and speed settings
 • Optional hints and turn timer
 • Momentum moves for tactical pushes and pivots
 • Winning-cascade replay
 
-Designed natively for iPhone and iPad with responsive layouts, smooth animations, haptic feedback, and full offline play.
+Designed natively for iPhone and iPad with responsive layouts, smooth animations, haptic feedback, and complete offline solo play.
 
-No accounts. No ads. No tracking. No data collection.
+No hexadot account. No subscription. No ads or tracking. Online matches use Apple Game Center.

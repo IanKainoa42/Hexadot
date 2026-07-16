@@ -4,6 +4,7 @@ import XCTest
 final class CascadeHexUITests: XCTestCase {
     func testHumanCanSeedAnEmptyHex() async {
         let app = XCUIApplication()
+        app.launchArguments.append("-ui-testing")
         app.launch()
 
         let firstHex = app.buttons["hex-0"]
@@ -12,14 +13,16 @@ final class CascadeHexUITests: XCTestCase {
 
         let cyanScore = app.staticTexts["score-0"]
         XCTAssertTrue(cyanScore.waitForExistence(timeout: 2))
-        let scoreUpdated = NSPredicate(format: "label == '1'")
-        let scoreExpectation = XCTNSPredicateExpectation(predicate: scoreUpdated, object: cyanScore)
-        await fulfillment(of: [scoreExpectation], timeout: 3)
+        for _ in 0..<30 where cyanScore.label != "1" {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertEqual(cyanScore.label, "1")
     }
 
     func testCaptureAppStoreScreenshots() throws {
         #if APPSTORE_SCREENSHOTS
         let app = XCUIApplication()
+        app.launchArguments.append("-ui-testing")
         app.launch()
 
         let newGame = app.buttons["New Game"]

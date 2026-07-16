@@ -7,11 +7,17 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		301687BB60C290497BC8F2BA /* OnlineMatchSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C87B8010CE1FB90262ECA4C8 /* OnlineMatchSnapshotTests.swift */; };
 		3231D70FFD5CC6128965AF62 /* CascadeHexUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6BF34295B40E029D9AB725E /* CascadeHexUITests.swift */; };
+		3F3551189ED996E22792ACED /* DailyGameAllowance.swift in Sources */ = {isa = PBXBuildFile; fileRef = D63FAD0B79D7D709F390881C /* DailyGameAllowance.swift */; };
+		4A0C6575235C281ABEDFDFFF /* GameAccessStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B41257B80BB074CE589AE58 /* GameAccessStore.swift */; };
 		64B50DF53DFB84EFD0F7FB93 /* HexBoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84F69684480BFD998AAFA579 /* HexBoardView.swift */; };
+		6F229C230DB9DE21875006D0 /* GameCenterService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CFDBFA5FC7AC5C4A8EE0E96 /* GameCenterService.swift */; };
 		75ABC0EC20F0895322D0CC1A /* CascadeHexApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73D02B0273B645D20FB0CBF5 /* CascadeHexApp.swift */; };
 		817BDF1A8F6F76A9240BCACF /* GameSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D6BD0EF2D3E016FB66F5023 /* GameSettingsView.swift */; };
 		88866210E3F8B8D06C661964 /* GameTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F2FBD744C5F3D062468ECC4 /* GameTypes.swift */; };
+		89A9BCDB1D6E88D1FDC6315A /* OnlineMatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4A575E98D7FCBDAAA0F9754 /* OnlineMatchSnapshot.swift */; };
+		8AAF8E8D45702FF86C53DF01 /* DailyGameAllowanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C2293CCF56E8A5BCD60C1FC /* DailyGameAllowanceTests.swift */; };
 		9E816887523CA4F4C093683B /* GameScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39DC9285BD425C8B0B0934F3 /* GameScreen.swift */; };
 		B28708DDF5443B22F68585EB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BFB0A63E4DFA146923D77A9F /* Assets.xcassets */; };
 		B5F7464E6458C86BCDA61A25 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2EF32ABD667D7FC5E283D9 /* AppTheme.swift */; };
@@ -19,6 +25,7 @@
 		C6A6FE8664B8AEEFF86827D3 /* GameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EEDED8C10523E9AD3FF6E2C /* GameStore.swift */; };
 		D40931884CF97204E3848710 /* CascadeEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0E296A5246E0975A411A0A /* CascadeEngineTests.swift */; };
 		F08900EDCF7068B1A3EEE027 /* GameComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28288FAA699DB42D50DB84A5 /* GameComponents.swift */; };
+		F3C83ABF1D118FAD751AEBF8 /* FullGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CFF71CA04E3D05963ACA705 /* FullGameView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -41,19 +48,26 @@
 /* Begin PBXFileReference section */
 		0D6BD0EF2D3E016FB66F5023 /* GameSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSettingsView.swift; sourceTree = "<group>"; };
 		15CCD42CB3A37F1BA8BAAAE3 /* CascadeEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CascadeEngine.swift; sourceTree = "<group>"; };
+		1B41257B80BB074CE589AE58 /* GameAccessStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameAccessStore.swift; sourceTree = "<group>"; };
 		28288FAA699DB42D50DB84A5 /* GameComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameComponents.swift; sourceTree = "<group>"; };
 		2EEDED8C10523E9AD3FF6E2C /* GameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameStore.swift; sourceTree = "<group>"; };
 		39DC9285BD425C8B0B0934F3 /* GameScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameScreen.swift; sourceTree = "<group>"; };
+		3CFF71CA04E3D05963ACA705 /* FullGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullGameView.swift; sourceTree = "<group>"; };
 		450FF6929201E49178679A99 /* CascadeHex.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CascadeHex.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5C0E296A5246E0975A411A0A /* CascadeEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CascadeEngineTests.swift; sourceTree = "<group>"; };
+		6C2293CCF56E8A5BCD60C1FC /* DailyGameAllowanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyGameAllowanceTests.swift; sourceTree = "<group>"; };
 		73D02B0273B645D20FB0CBF5 /* CascadeHexApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CascadeHexApp.swift; sourceTree = "<group>"; };
 		84F69684480BFD998AAFA579 /* HexBoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HexBoardView.swift; sourceTree = "<group>"; };
 		8F2FBD744C5F3D062468ECC4 /* GameTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameTypes.swift; sourceTree = "<group>"; };
 		948FAAB8E5ACCA0DF041F454 /* CascadeHexUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CascadeHexUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9A2EF32ABD667D7FC5E283D9 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
+		9CFDBFA5FC7AC5C4A8EE0E96 /* GameCenterService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenterService.swift; sourceTree = "<group>"; };
+		B4A575E98D7FCBDAAA0F9754 /* OnlineMatchSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineMatchSnapshot.swift; sourceTree = "<group>"; };
 		B6BF34295B40E029D9AB725E /* CascadeHexUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CascadeHexUITests.swift; sourceTree = "<group>"; };
 		BD8179665D0D56CACB8329C7 /* CascadeHexTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CascadeHexTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BFB0A63E4DFA146923D77A9F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		C87B8010CE1FB90262ECA4C8 /* OnlineMatchSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineMatchSnapshotTests.swift; sourceTree = "<group>"; };
+		D63FAD0B79D7D709F390881C /* DailyGameAllowance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyGameAllowance.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -70,7 +84,9 @@
 		1432AB20A0C8BCC6BA83A3D9 /* Features */ = {
 			isa = PBXGroup;
 			children = (
+				4699CCD2AE87101CD3D9512B /* Access */,
 				4AAB4C70AB177B5F5943C732 /* Game */,
+				88BD3FEE27BF7B4E64006F5F /* Multiplayer */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -79,9 +95,21 @@
 			isa = PBXGroup;
 			children = (
 				5C0E296A5246E0975A411A0A /* CascadeEngineTests.swift */,
+				6C2293CCF56E8A5BCD60C1FC /* DailyGameAllowanceTests.swift */,
+				C87B8010CE1FB90262ECA4C8 /* OnlineMatchSnapshotTests.swift */,
 			);
 			name = CascadeHexTests;
 			path = Tests/CascadeHexTests;
+			sourceTree = "<group>";
+		};
+		4699CCD2AE87101CD3D9512B /* Access */ = {
+			isa = PBXGroup;
+			children = (
+				D63FAD0B79D7D709F390881C /* DailyGameAllowance.swift */,
+				3CFF71CA04E3D05963ACA705 /* FullGameView.swift */,
+				1B41257B80BB074CE589AE58 /* GameAccessStore.swift */,
+			);
+			path = Access;
 			sourceTree = "<group>";
 		};
 		4AAB4C70AB177B5F5943C732 /* Game */ = {
@@ -102,6 +130,15 @@
 				BFB0A63E4DFA146923D77A9F /* Assets.xcassets */,
 			);
 			path = Resources;
+			sourceTree = "<group>";
+		};
+		88BD3FEE27BF7B4E64006F5F /* Multiplayer */ = {
+			isa = PBXGroup;
+			children = (
+				9CFDBFA5FC7AC5C4A8EE0E96 /* GameCenterService.swift */,
+				B4A575E98D7FCBDAAA0F9754 /* OnlineMatchSnapshot.swift */,
+			);
+			path = Multiplayer;
 			sourceTree = "<group>";
 		};
 		99119D146FEFBF262ABE6F78 /* App */ = {
@@ -268,6 +305,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				D40931884CF97204E3848710 /* CascadeEngineTests.swift in Sources */,
+				8AAF8E8D45702FF86C53DF01 /* DailyGameAllowanceTests.swift in Sources */,
+				301687BB60C290497BC8F2BA /* OnlineMatchSnapshotTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -278,12 +317,17 @@
 				B5F7464E6458C86BCDA61A25 /* AppTheme.swift in Sources */,
 				C2379A20700DA2A793D11907 /* CascadeEngine.swift in Sources */,
 				75ABC0EC20F0895322D0CC1A /* CascadeHexApp.swift in Sources */,
+				3F3551189ED996E22792ACED /* DailyGameAllowance.swift in Sources */,
+				F3C83ABF1D118FAD751AEBF8 /* FullGameView.swift in Sources */,
+				4A0C6575235C281ABEDFDFFF /* GameAccessStore.swift in Sources */,
+				6F229C230DB9DE21875006D0 /* GameCenterService.swift in Sources */,
 				F08900EDCF7068B1A3EEE027 /* GameComponents.swift in Sources */,
 				9E816887523CA4F4C093683B /* GameScreen.swift in Sources */,
 				817BDF1A8F6F76A9240BCACF /* GameSettingsView.swift in Sources */,
 				C6A6FE8664B8AEEFF86827D3 /* GameStore.swift in Sources */,
 				88866210E3F8B8D06C661964 /* GameTypes.swift in Sources */,
 				64B50DF53DFB84EFD0F7FB93 /* HexBoardView.swift in Sources */,
+				89A9BCDB1D6E88D1FDC6315A /* OnlineMatchSnapshot.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -316,6 +360,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/CascadeHex.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_KEY_CFBundleDisplayName = hexadot;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -400,7 +445,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = WC46K49VFA;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -447,6 +492,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/CascadeHex.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_KEY_CFBundleDisplayName = hexadot;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -499,7 +545,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = WC46K49VFA;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

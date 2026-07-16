@@ -1,0 +1,256 @@
+@preconcurrency import GameKit
+import Observation
+import SwiftUI
+
+@MainActor
+@Observable
+final class GameCenterService {
+    private(set) var isAuthenticated = false
+    private(set) var isMultiplayerRestricted = false
+    private(set) var activeMatch: GKTurnBasedMatch?
+    private(set) var statusMessage = "Sign in to Game Center to play online."
+
+    private weak var store: GameStore?
+    private let listener = TurnBasedEventListener()
+    private var isAuthenticating = false
+
+    init() {
+        listener.service = self
+    }
+
+    var canPlayOnline: Bool { isAuthenticated && !isMultiplayerRestricted }
+
+    func attach(store: GameStore) {
+        self.store = store
+        store.onlineTurnCompleted = { [weak self] snapshot, didEnd in
+            Task { @MainActor in
+                await self?.submit(snapshot: snapshot, didEnd: didEnd)
+            }
+        }
+    }
+
+    func authenticate() {
+        guard !ProcessInfo.processInfo.arguments.contains("-ui-testing") else {
+            statusMessage = "Game Center authentication skipped for UI testing."
+            return
+        }
+        guard !isAuthenticating else { return }
+        isAuthenticating = true
+        GKLocalPlayer.local.authenticateHandler = { [weak self] viewController, error in
+            Task { @MainActor in
+                guard let self else { return }
+                if let viewController {
+                    self.present(viewController)
+                    return
+                }
+                self.isAuthenticating = false
+                self.isAuthenticated = GKLocalPlayer.local.isAuthenticated
+                self.isMultiplayerRestricted = GKLocalPlayer.local.isMultiplayerGamingRestricted
+                if self.isAuthenticated {
+                    GKLocalPlayer.local.register(self.listener)
+                    self.statusMessage = self.isMultiplayerRestricted
+                        ? "Multiplayer is restricted for this Game Center account."
+                        : "Game Center ready."
+                } else {
+                    self.statusMessage = error?.localizedDescription ?? "Game Center sign-in is unavailable."
+                }
+            }
+        }
+    }
+
+    func open(_ match: GKTurnBasedMatch) async {
+        activeMatch = match
+        statusMessage = "Loading match…"
+        do {
+            let data = try await loadData(for: match)
+            let localSeat = localParticipantIndex(in: match)
+            guard localSeat >= 0 else { throw GameCenterError.localParticipantMissing }
+
+            if let data, !data.isEmpty {
+                let snapshot = try JSONDecoder().decode(OnlineMatchSnapshot.self, from: data)
+                guard snapshot.version == OnlineMatchSnapshot.currentVersion else {
+                    throw GameCenterError.incompatibleMatch
+                }
+                store?.applyOnline(snapshot: snapshot, localSeat: localSeat)
+            } else {
+                let players = max(2, min(4, match.participants.count))
+                let currentSeat = currentParticipantIndex(in: match) ?? 0
+                store?.startOnlineMatch(players: players, localSeat: localSeat, currentPlayer: currentSeat)
+                if isLocalPlayersTurn(in: match), let snapshot = store?.onlineSnapshot() {
+                    try await match.saveCurrentTurn(withMatch: try encode(snapshot))
+                }
+            }
+            updateStatus(for: match, localSeat: localSeat)
+        } catch {
+            statusMessage = error.localizedDescription
+            store?.onlineSubmissionDidFinish(message: error.localizedDescription)
+        }
+    }
+
+    func leaveMatch() {
+        activeMatch = nil
+        statusMessage = "Game Center ready."
+        store?.leaveOnlineMatch()
+    }
+
+    func report(error: any Error) {
+        statusMessage = error.localizedDescription
+    }
+
+    private func submit(snapshot: OnlineMatchSnapshot, didEnd: Bool) async {
+        guard let match = activeMatch else {
+            store?.onlineSubmissionDidFinish(message: "The Game Center match is no longer available.")
+            return
+        }
+        do {
+            let data = try encode(snapshot)
+            if didEnd {
+                for (index, participant) in match.participants.enumerated() {
+                    participant.matchOutcome = index == snapshot.winner ? .won : .lost
+                }
+                try await match.endMatchInTurn(withMatch: data)
+                statusMessage = "Match complete."
+            } else {
+                let nextParticipants = orderedParticipants(in: match, startingAt: snapshot.currentPlayer)
+                try await match.endTurn(
+                    withNextParticipants: nextParticipants,
+                    turnTimeout: GKTurnTimeoutDefault,
+                    match: data
+                )
+                statusMessage = "Turn sent. Waiting for the next player."
+            }
+            store?.onlineSubmissionDidFinish(message: statusMessage)
+        } catch {
+            statusMessage = error.localizedDescription
+            store?.onlineSubmissionDidFinish(message: error.localizedDescription)
+        }
+    }
+
+    private func orderedParticipants(in match: GKTurnBasedMatch, startingAt index: Int) -> [GKTurnBasedParticipant] {
+        guard !match.participants.isEmpty else { return [] }
+        return (0..<match.participants.count).map {
+            match.participants[(index + $0) % match.participants.count]
+        }.filter { $0.status != .done && $0.status != .declined }
+    }
+
+    private func localParticipantIndex(in match: GKTurnBasedMatch) -> Int {
+        match.participants.firstIndex {
+            $0.player?.gamePlayerID == GKLocalPlayer.local.gamePlayerID
+        } ?? -1
+    }
+
+    private func currentParticipantIndex(in match: GKTurnBasedMatch) -> Int? {
+        guard let current = match.currentParticipant else { return nil }
+        return match.participants.firstIndex { $0 === current }
+    }
+
+    private func isLocalPlayersTurn(in match: GKTurnBasedMatch) -> Bool {
+        match.currentParticipant?.player?.gamePlayerID == GKLocalPlayer.local.gamePlayerID
+    }
+
+    private func updateStatus(for match: GKTurnBasedMatch, localSeat: Int) {
+        if match.status == .ended {
+            statusMessage = "Match complete."
+        } else if isLocalPlayersTurn(in: match) {
+            statusMessage = "Your turn as \(PlayerTheme.all[localSeat].name)."
+        } else {
+            statusMessage = "Waiting for another player."
+        }
+    }
+
+    private func loadData(for match: GKTurnBasedMatch) async throws -> Data? {
+        try await withCheckedThrowingContinuation { continuation in
+            match.loadMatchData { data, error in
+                if let error { continuation.resume(throwing: error) }
+                else { continuation.resume(returning: data) }
+            }
+        }
+    }
+
+    private func encode(_ snapshot: OnlineMatchSnapshot) throws -> Data {
+        let data = try JSONEncoder().encode(snapshot)
+        guard data.count <= (activeMatch?.matchDataMaximumSize ?? Int.max) else {
+            throw GameCenterError.matchDataTooLarge
+        }
+        return data
+    }
+
+    private func present(_ viewController: UIViewController) {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
+              let root = scene.windows.first(where: \.isKeyWindow)?.rootViewController else { return }
+        var presenter = root
+        while let presented = presenter.presentedViewController { presenter = presented }
+        presenter.present(viewController, animated: true)
+    }
+}
+
+@MainActor
+private final class TurnBasedEventListener: NSObject, GKLocalPlayerListener, @preconcurrency GKTurnBasedEventListener {
+    weak var service: GameCenterService?
+
+    func player(_ player: GKPlayer, receivedTurnEventFor match: GKTurnBasedMatch, didBecomeActive: Bool) {
+        Task { [weak self] in await self?.service?.open(match) }
+    }
+}
+
+private enum GameCenterError: LocalizedError {
+    case localParticipantMissing
+    case incompatibleMatch
+    case matchDataTooLarge
+
+    var errorDescription: String? {
+        switch self {
+        case .localParticipantMissing: "Your Game Center seat could not be found."
+        case .incompatibleMatch: "This match was created by an incompatible version of hexadot."
+        case .matchDataTooLarge: "The match state is too large to send through Game Center."
+        }
+    }
+}
+
+struct TurnBasedMatchmakerView: UIViewControllerRepresentable {
+    let service: GameCenterService
+    @Environment(\.dismiss) private var dismiss
+
+    func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
+
+    func makeUIViewController(context: Context) -> GKTurnBasedMatchmakerViewController {
+        let request = GKMatchRequest()
+        request.minPlayers = 2
+        request.maxPlayers = 4
+        let controller = GKTurnBasedMatchmakerViewController(matchRequest: request)
+        controller.turnBasedMatchmakerDelegate = context.coordinator
+        controller.showExistingMatches = true
+        return controller
+    }
+
+    func updateUIViewController(_ uiViewController: GKTurnBasedMatchmakerViewController, context: Context) {}
+
+    @MainActor
+    final class Coordinator: NSObject, @preconcurrency GKTurnBasedMatchmakerViewControllerDelegate {
+        let parent: TurnBasedMatchmakerView
+
+        init(parent: TurnBasedMatchmakerView) { self.parent = parent }
+
+        func turnBasedMatchmakerViewControllerWasCancelled(_ viewController: GKTurnBasedMatchmakerViewController) {
+            parent.dismiss()
+        }
+
+        func turnBasedMatchmakerViewController(
+            _ viewController: GKTurnBasedMatchmakerViewController,
+            didFailWithError error: any Error
+        ) {
+            parent.service.report(error: error)
+            parent.dismiss()
+        }
+
+        func turnBasedMatchmakerViewController(
+            _ viewController: GKTurnBasedMatchmakerViewController,
+            didFind match: GKTurnBasedMatch
+        ) {
+            Task {
+                await parent.service.open(match)
+                parent.dismiss()
+            }
+        }
+    }
+}

@@ -2,11 +2,22 @@ import SwiftUI
 
 struct GameSettingsView: View {
     let store: GameStore
+    let isFullGameUnlocked: Bool
+    let onStart: (GameSettings) -> Bool
+    let onUnlock: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var draft: GameSettings
 
-    init(store: GameStore) {
+    init(
+        store: GameStore,
+        isFullGameUnlocked: Bool,
+        onStart: @escaping (GameSettings) -> Bool,
+        onUnlock: @escaping () -> Void
+    ) {
         self.store = store
+        self.isFullGameUnlocked = isFullGameUnlocked
+        self.onStart = onStart
+        self.onUnlock = onUnlock
         _draft = State(initialValue: store.settings)
     }
 
@@ -42,11 +53,20 @@ struct GameSettingsView: View {
 
                 Section("Seats") {
                     ForEach(0..<draft.players, id: \.self) { player in
-                        Toggle(isOn: aiBinding(for: player)) {
-                            Label {
-                                Text(PlayerTheme.all[player].name)
-                            } icon: {
-                                Circle().fill(PlayerTheme.all[player].color).frame(width: 10, height: 10)
+                        if player > 0, !isFullGameUnlocked {
+                            Button(action: onUnlock) {
+                                HStack {
+                                    seatLabel(player)
+                                    Spacer()
+                                    Label("AI · Full Game", systemImage: "lock.fill")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            Toggle(isOn: aiBinding(for: player)) {
+                                seatLabel(player)
                             }
                         }
                     }
@@ -63,8 +83,8 @@ struct GameSettingsView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Start") {
-                        store.newGame(settings: draft)
-                        dismiss()
+                        enforceFreeSeats()
+                        if onStart(draft) { dismiss() }
                     }
                     .fontWeight(.bold)
                 }
@@ -83,7 +103,26 @@ struct GameSettingsView: View {
             }
         )
     }
+
+    private func enforceFreeSeats() {
+        guard !isFullGameUnlocked else { return }
+        while draft.aiSeats.count < draft.players { draft.aiSeats.append(true) }
+        for player in 1..<draft.players { draft.aiSeats[player] = true }
+    }
+
+    private func seatLabel(_ player: Int) -> some View {
+        Label {
+            Text(PlayerTheme.all[player].name)
+        } icon: {
+            Circle().fill(PlayerTheme.all[player].color).frame(width: 10, height: 10)
+        }
+    }
 }
 #Preview {
-    GameSettingsView(store: GameStore())
+    GameSettingsView(
+        store: GameStore(),
+        isFullGameUnlocked: false,
+        onStart: { _ in true },
+        onUnlock: {}
+    )
 }

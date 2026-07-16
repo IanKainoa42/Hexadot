@@ -1,11 +1,11 @@
 import SwiftUI
 
-struct AxialCoordinate: Hashable, Sendable {
+struct AxialCoordinate: Hashable, Codable, Sendable {
     let q: Int
     let r: Int
 }
 
-struct CascadeCell: Equatable, Sendable {
+struct CascadeCell: Equatable, Codable, Sendable {
     var owner: Int?
     var count = 0
     var cracks = 0
@@ -16,7 +16,7 @@ struct CascadeCell: Equatable, Sendable {
     static let empty = CascadeCell(owner: nil)
 }
 
-enum CaptureMode: String, CaseIterable, Identifiable, Sendable {
+enum CaptureMode: String, CaseIterable, Identifiable, Codable, Sendable {
     case clash
     case instant
 
@@ -24,7 +24,7 @@ enum CaptureMode: String, CaseIterable, Identifiable, Sendable {
     var title: String { rawValue.capitalized }
 }
 
-enum BoardSize: String, CaseIterable, Identifiable, Sendable {
+enum BoardSize: String, CaseIterable, Identifiable, Codable, Sendable {
     case small
     case medium
     case large
@@ -47,7 +47,7 @@ enum BoardSize: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-enum TerrainMode: String, CaseIterable, Identifiable, Sendable {
+enum TerrainMode: String, CaseIterable, Identifiable, Codable, Sendable {
     case stable
     case normal
     case brittle
@@ -63,7 +63,7 @@ enum TerrainMode: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-enum GameSpeed: String, CaseIterable, Identifiable, Sendable {
+enum GameSpeed: String, CaseIterable, Identifiable, Codable, Sendable {
     case calm
     case normal
     case fast
@@ -87,7 +87,7 @@ enum GameSpeed: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-enum TurnMemory: Int, CaseIterable, Identifiable, Sendable {
+enum TurnMemory: Int, CaseIterable, Identifiable, Codable, Sendable {
     case off = 0
     case fiveSeconds = 5
     case eightSeconds = 8
@@ -102,7 +102,7 @@ enum TurnMemory: Int, CaseIterable, Identifiable, Sendable {
     }
 }
 
-enum MomentumMove: String, CaseIterable, Identifiable, Sendable {
+enum MomentumMove: String, CaseIterable, Identifiable, Codable, Sendable {
     case seed
     case catalyst
     case dampen
@@ -113,7 +113,7 @@ enum MomentumMove: String, CaseIterable, Identifiable, Sendable {
     var name: String { rawValue.capitalized }
     var glyph: String {
         switch self {
-        case .seed: "+"
+        case .seed: "plus"
         case .catalyst: "bolt.fill"
         case .dampen: "snowflake"
         case .siphon: "diamond"
@@ -160,7 +160,7 @@ enum MomentumMove: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-struct GameSettings: Equatable, Sendable {
+struct GameSettings: Equatable, Codable, Sendable {
     var players = 2
     var boardSize = BoardSize.large
     var captureMode = CaptureMode.clash
