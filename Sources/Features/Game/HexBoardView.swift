@@ -158,36 +158,11 @@ struct HexBoardView: View {
             let countInRow = min(columns, count - row * columns)
             let x = center.x + (CGFloat(column) - CGFloat(countInRow - 1) / 2) * spacing + parallaxOffset.width
             let y = center.y + (CGFloat(row) - CGFloat(rows - 1) / 2) * spacing + parallaxOffset.height
-            let pipCenter = CGPoint(x: x, y: y)
-            let pipPath = Path(ellipseIn: CGRect(x: x - pipRadius, y: y - pipRadius, width: pipRadius * 2, height: pipRadius * 2))
             var pipContext = context
-            pipContext.addFilter(.shadow(color: color.opacity(0.9), radius: pipRadius * 1.15))
+            pipContext.addFilter(.shadow(color: color, radius: pipRadius))
             pipContext.fill(
-                pipPath,
-                with: .radialGradient(
-                    Gradient(stops: [
-                        .init(color: Color.white.opacity(0.72), location: 0),
-                        .init(color: color, location: 0.28),
-                        .init(color: color.opacity(0.82), location: 0.68),
-                        .init(color: Color.black.opacity(0.48), location: 1)
-                    ]),
-                    center: CGPoint(
-                        x: pipCenter.x - pipRadius * 0.32 - parallaxOffset.width * 0.12,
-                        y: pipCenter.y - pipRadius * 0.38 - parallaxOffset.height * 0.12
-                    ),
-                    startRadius: 0,
-                    endRadius: pipRadius * 1.34
-                )
-            )
-            let highlightRadius = max(0.8, pipRadius * 0.18)
-            pipContext.fill(
-                Path(ellipseIn: CGRect(
-                    x: pipCenter.x - pipRadius * 0.48 - highlightRadius,
-                    y: pipCenter.y - pipRadius * 0.50 - highlightRadius,
-                    width: highlightRadius * 2,
-                    height: highlightRadius * 2
-                )),
-                with: .color(Color.white.opacity(0.46))
+                Path(ellipseIn: CGRect(x: x - pipRadius, y: y - pipRadius, width: pipRadius * 2, height: pipRadius * 2)),
+                with: .color(color)
             )
         }
     }

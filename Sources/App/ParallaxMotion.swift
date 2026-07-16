@@ -54,7 +54,7 @@ final class ParallaxMotion {
         }
 
         let maximumTilt = 0.16
-        let depth: CGFloat = 25
+        let depth: CGFloat = 16
         let x = CGFloat(clamp(tilt.x - baseline.x, to: -maximumTilt...maximumTilt)) * depth
         let y = CGFloat(clamp(tilt.y - baseline.y, to: -maximumTilt...maximumTilt)) * depth
         offset = CGSize(
