@@ -1,0 +1,512 @@
+import Observation
+import SwiftUI
+
+struct OrbFlight: Identifiable, Equatable {
+    let id = UUID()
+    let source: Int
+    let destination: Int
+    let owner: Int
+    let targetFraction: Double
+    var progress = 0.0
+}
+
+enum CellFeedback: Equatable {
+    case captured
+    case blocked
+    case absorbed
+    case invalid
+}
+
+@MainActor
+@Observable
+final class GameStore {
+    var settings = GameSettings()
+    var cells: [CascadeCell] = []
+    var coordinates: [AxialCoordinate] = []
+    var adjacency: [[Int]] = []
+    var currentPlayer = 0
+    var selectedMove = MomentumMove.seed
+    var moveCharges: [[MomentumMove: Int]] = []
+    var aiSeats: [Bool] = []
+    var hasMoved: [Bool] = []
+    var everOwned: [Bool] = []
+    var alive: [Bool] = []
+    var isBusy = false
+    var isGameOver = false
+    var winner: Int?
+    var status = ""
+    var exploding: Set<Int> = []
+    var flights: [OrbFlight] = []
+    var feedback: [Int: CellFeedback] = [:]
+    var timerProgress = 1.0
+    var hintIndex: Int?
+    var hintReason: String?
+    var hapticTrigger = 0
+
+    private var generation = 0
+    private var actionTask: Task<Void, Never>?
+    private var aiTask: Task<Void, Never>?
+    private var timerTask: Task<Void, Never>?
+    private var replayTask: Task<Void, Never>?
+    private var lastSeed: [CascadeCell]?
+    private var lastMover: Int?
+    private var lastMoveIndex: Int?
+    private var lastAction = MomentumMove.seed.actionLabel
+
+    init() {
+        newGame()
+    }
+
+    var currentTheme: PlayerTheme { PlayerTheme.all[currentPlayer] }
+
+    func newGame(settings newSettings: GameSettings? = nil) {
+        actionTask?.cancel()
+        aiTask?.cancel()
+        timerTask?.cancel()
+        replayTask?.cancel()
+        if let newSettings { settings = newSettings }
+        generation += 1
+        coordinates = CascadeEngine.coordinates(radius: settings.boardSize.radius)
+        adjacency = CascadeEngine.adjacency(for: coordinates)
+        cells = Array(repeating: .empty, count: coordinates.count)
+        currentPlayer = 0
+        selectedMove = .seed
+        moveCharges = (0..<settings.players).map { _ in
+            Dictionary(uniqueKeysWithValues: MomentumMove.allCases.compactMap { move in
+                move.initialCharges.map { (move, $0) }
+            })
+        }
+        aiSeats = Array(settings.aiSeats.prefix(settings.players))
+        while aiSeats.count < settings.players { aiSeats.append(false) }
+        hasMoved = Array(repeating: false, count: settings.players)
+        everOwned = Array(repeating: false, count: settings.players)
+        alive = Array(repeating: true, count: settings.players)
+        isBusy = false
+        isGameOver = false
+        winner = nil
+        exploding = []
+        flights = []
+        feedback = [:]
+        timerProgress = 1
+        lastSeed = nil
+        lastMover = nil
+        lastMoveIndex = nil
+        lastAction = MomentumMove.seed.actionLabel
+        status = aiSeats[0] ? "Cyan AI is thinking…" : "Cyan to move."
+        refreshHint()
+        beginTurnAutomation()
+    }
+
+    func updateLiveSettings(_ newSettings: GameSettings) {
+        let playerCountChanged = settings.players != newSettings.players || settings.boardSize != newSettings.boardSize || settings.terrain != newSettings.terrain
+        settings = newSettings
+        if playerCountChanged {
+            newGame(settings: newSettings)
+            return
+        }
+        aiSeats = Array(newSettings.aiSeats.prefix(newSettings.players))
+        refreshHint()
+        beginTurnAutomation()
+    }
+
+    func selectMove(_ move: MomentumMove) {
+        guard !isBusy, !isGameOver, !isCurrentPlayerAI, charge(for: move) != 0 else { return }
+        selectedMove = move
+    }
+
+    func tapCell(_ index: Int) {
+        guard cells.indices.contains(index), !isBusy, !isGameOver, !isCurrentPlayerAI else { return }
+        let move = selectedMove
+        let me = currentPlayer
+        let cell = cells[index]
+
+        if cell.isVoid || cell.wallTurns > 0 {
+            reject(index, message: "That hex is blocked.")
+            return
+        }
+
+        switch move {
+        case .seed:
+            guard cell.owner == nil || cell.owner == me else {
+                reject(index, message: "Seed only empty or \(currentTheme.name) hexes.")
+                return
+            }
+            perform(move: move, at: index) { cells in
+                cells[index].count += 1
+                cells[index].owner = me
+            }
+        case .catalyst:
+            guard (cell.owner == nil || cell.owner == me), (charge(for: move) ?? 0) > 0 else {
+                reject(index, message: "Catalyst needs your hex and an available charge.")
+                return
+            }
+            guard enemyPresent(for: me) else {
+                reject(index, message: "Catalyst needs an enemy on the board to burst into.")
+                return
+            }
+            spend(move)
+            perform(move: move, at: index) { cells in
+                let mass = CascadeEngine.criticalMass(cells: cells, adjacency: self.adjacency, index: index)
+                cells[index].owner = me
+                cells[index].count = max(cells[index].count + 1, mass)
+                cells[index].frozenTurns = 0
+            }
+        case .dampen:
+            guard cell.count > 0, (charge(for: move) ?? 0) > 0 else {
+                reject(index, message: "Dampen needs a loaded hex and an available charge.")
+                return
+            }
+            spend(move)
+            perform(move: move, at: index) { cells in
+                cells[index].frozenTurns = self.settings.players
+            }
+        case .siphon:
+            guard cell.count > 0, (charge(for: move) ?? 0) > 0 else {
+                reject(index, message: "Siphon needs a loaded hex and an available charge.")
+                return
+            }
+            spend(move)
+            perform(move: move, at: index) { cells in
+                cells[index].count -= 1
+                if cells[index].count <= 0 {
+                    cells[index].count = 0
+                    cells[index].owner = nil
+                }
+            }
+        case .bulwark:
+            guard cell.count == 0, (charge(for: move) ?? 0) > 0 else {
+                reject(index, message: "Bulwark needs an empty hex and an available charge.")
+                return
+            }
+            spend(move)
+            perform(move: move, at: index) { cells in
+                cells[index].wallTurns = self.settings.players
+                cells[index].owner = nil
+                cells[index].count = 0
+            }
+        }
+    }
+
+    func charge(for move: MomentumMove) -> Int? {
+        guard move != .seed else { return nil }
+        return moveCharges.indices.contains(currentPlayer) ? moveCharges[currentPlayer][move, default: 0] : 0
+    }
+
+    func ownsCount(_ player: Int) -> Int {
+        cells.reduce(0) { total, cell in
+            total + (cell.owner == player && cell.count > 0 ? cell.count : 0)
+        }
+    }
+
+    func displayedScore(_ player: Int) -> String {
+        if settings.turnMemory != .off, player != currentPlayer, !isGameOver { return "?" }
+        return String(ownsCount(player))
+    }
+
+    func isNearCritical(_ index: Int) -> Bool {
+        guard cells.indices.contains(index), cells[index].count > 0 else { return false }
+        return cells[index].count == CascadeEngine.criticalMass(cells: cells, adjacency: adjacency, index: index) - 1
+    }
+
+    private var isCurrentPlayerAI: Bool {
+        aiSeats.indices.contains(currentPlayer) && aiSeats[currentPlayer]
+    }
+
+    private func spend(_ move: MomentumMove) {
+        guard moveCharges.indices.contains(currentPlayer), let value = moveCharges[currentPlayer][move] else { return }
+        moveCharges[currentPlayer][move] = max(0, value - 1)
+    }
+
+    private func reject(_ index: Int, message: String) {
+        feedback[index] = .invalid
+        status = message
+        hapticTrigger += 1
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(330))
+            if feedback[index] == .invalid { feedback[index] = nil }
+        }
+    }
+
+    private func perform(move: MomentumMove, at index: Int, mutation: @escaping (inout [CascadeCell]) -> Void) {
+        actionTask?.cancel()
+        let token = generation
+        actionTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            isBusy = true
+            timerTask?.cancel()
+            mutation(&cells)
+            hasMoved[currentPlayer] = true
+            lastAction = move.actionLabel
+            lastSeed = cells
+            lastMover = currentPlayer
+            lastMoveIndex = index
+            hapticTrigger += 1
+            let result = await animateResolution(token: token, slowMotion: false)
+            guard !Task.isCancelled, generation == token else { return }
+            isBusy = false
+            selectedMove = .seed
+            finishMove(mover: currentPlayer, result: result)
+        }
+    }
+
+    private func animateResolution(token: Int, slowMotion: Bool) async -> WaveResult {
+        var result = WaveResult()
+        var guardCount = 0
+        let multiplier = slowMotion ? 2.6 : 1
+        let base = Double(settings.speed.waveMilliseconds) * multiplier
+
+        while guardCount < 100_000 {
+            guard !Task.isCancelled, generation == token else { return result }
+            guard CascadeEngine.distinctOwners(in: cells).count > 1 else { break }
+            let wave = CascadeEngine.explodingCells(cells: cells, adjacency: adjacency)
+            guard !wave.isEmpty else { break }
+            guardCount += 1
+            result.chain += wave.count
+            exploding = Set(wave)
+            await pause(milliseconds: Int(base * 0.5))
+
+            let newFlights = wave.flatMap { source -> [OrbFlight] in
+                guard let owner = cells[source].owner else { return [] }
+                return adjacency[source].filter { !cells[$0].isVoid }.map { destination in
+                    OrbFlight(
+                        source: source,
+                        destination: destination,
+                        owner: owner,
+                        targetFraction: cells[destination].wallTurns > 0 ? 0.6 : 1
+                    )
+                }
+            }
+            flights = newFlights
+            let flightMilliseconds = max(90, Int(base * 0.6))
+            withAnimation(.easeInOut(duration: Double(flightMilliseconds) / 1_000)) {
+                flights = flights.map { flight in
+                    var updated = flight
+                    updated.progress = 1
+                    return updated
+                }
+            }
+            await pause(milliseconds: flightMilliseconds + 30)
+
+            let before = cells
+            result.collapses += CascadeEngine.applyWave(
+                cells: &cells,
+                adjacency: adjacency,
+                crackLimit: settings.terrain.crackLimit,
+                captureMode: settings.captureMode,
+                exploding: wave
+            )
+            exploding = []
+            flights = []
+            var waveFeedback: [Int: CellFeedback] = [:]
+            for index in cells.indices where !cells[index].isVoid {
+                if cells[index].frozenTurns > 0, cells[index].count > before[index].count {
+                    waveFeedback[index] = .absorbed
+                } else if before[index].owner != nil, cells[index].owner != nil, before[index].owner != cells[index].owner {
+                    waveFeedback[index] = .captured
+                } else if before[index].owner != nil, before[index].owner == cells[index].owner, cells[index].count < before[index].count {
+                    waveFeedback[index] = .blocked
+                }
+            }
+            feedback = waveFeedback
+            hapticTrigger += 1
+            await pause(milliseconds: Int(base * 0.34))
+            feedback = [:]
+        }
+        return result
+    }
+
+    private func finishMove(mover: Int, result: WaveResult) {
+        if result.chain > 0 {
+            let collapseText = result.collapses > 0 ? " · \(result.collapses) collapsed" : ""
+            status = "\(PlayerTheme.all[mover].name) triggered a \(result.chain)-burst chain\(collapseText)."
+        } else {
+            status = "\(PlayerTheme.all[mover].name) \(lastAction)."
+        }
+
+        for player in 0..<settings.players where ownsCount(player) > 0 { everOwned[player] = true }
+        for player in 0..<settings.players where everOwned[player] && ownsCount(player) == 0 { alive[player] = false }
+        let established = (0..<settings.players).filter { everOwned[$0] }
+        let withOrbs = (0..<settings.players).filter { ownsCount($0) > 0 }
+        if established.count >= 2, withOrbs.count <= 1 {
+            isGameOver = true
+            winner = withOrbs.first ?? mover
+            refreshHint()
+            beginReplay()
+            return
+        }
+
+        advanceTurn()
+        refreshHint()
+        beginTurnAutomation()
+    }
+
+    private func advanceTurn() {
+        for index in cells.indices {
+            if cells[index].frozenTurns > 0 { cells[index].frozenTurns -= 1 }
+            if cells[index].wallTurns > 0 {
+                cells[index].wallTurns -= 1
+                if cells[index].wallTurns == 0 {
+                    cells[index].owner = nil
+                    cells[index].count = 0
+                }
+            }
+        }
+        var checked = 0
+        repeat {
+            currentPlayer = (currentPlayer + 1) % settings.players
+            checked += 1
+            let shouldSkip = hasMoved[currentPlayer] && ownsCount(currentPlayer) == 0
+            if !shouldSkip { break }
+        } while checked < settings.players * 2
+    }
+
+    private func beginTurnAutomation() {
+        timerTask?.cancel()
+        aiTask?.cancel()
+        guard !isGameOver, !isBusy else { return }
+        if isCurrentPlayerAI {
+            status = "\(currentTheme.name) AI is thinking…"
+            let token = generation
+            aiTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(360))
+                guard let self, !Task.isCancelled, generation == token, !isGameOver, !isBusy else { return }
+                if let choice = bestSeedMove(for: currentPlayer, randomized: true) {
+                    let me = currentPlayer
+                    perform(move: .seed, at: choice) { cells in
+                        cells[choice].count += 1
+                        cells[choice].owner = me
+                    }
+                } else {
+                    advanceTurn()
+                    refreshHint()
+                    beginTurnAutomation()
+                }
+            }
+        } else {
+            status = "\(currentTheme.name) to move."
+            startTurnTimer()
+        }
+    }
+
+    private func startTurnTimer() {
+        timerTask?.cancel()
+        guard settings.turnMemory != .off else {
+            timerProgress = 1
+            return
+        }
+        let seconds = settings.turnMemory.rawValue
+        let started = ContinuousClock.now
+        timerProgress = 1
+        timerTask = Task { @MainActor [weak self] in
+            while let self, !Task.isCancelled, !isGameOver, !isBusy, !isCurrentPlayerAI {
+                let elapsed = started.duration(to: .now)
+                let elapsedSeconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+                timerProgress = max(0, 1 - elapsedSeconds / Double(seconds))
+                if timerProgress <= 0 {
+                    status = "Time! \(currentTheme.name)'s turn was skipped."
+                    advanceTurn()
+                    refreshHint()
+                    beginTurnAutomation()
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
+    }
+
+    private func beginReplay() {
+        guard let lastSeed else { return }
+        replayTask?.cancel()
+        let token = generation
+        replayTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            while !Task.isCancelled, generation == token, isGameOver {
+                cells = lastSeed
+                if let lastMoveIndex { exploding = [lastMoveIndex] }
+                await pause(milliseconds: 680)
+                exploding = []
+                _ = await animateResolution(token: token, slowMotion: true)
+                await pause(milliseconds: 1_150)
+            }
+        }
+    }
+
+    private func refreshHint() {
+        guard settings.hintsEnabled, !isBusy, !isGameOver, !isCurrentPlayerAI,
+              let best = bestSeedMove(for: currentPlayer, randomized: false) else {
+            hintIndex = nil
+            hintReason = nil
+            return
+        }
+        let enemyBefore = enemyCellCount(cells, player: currentPlayer)
+        var simulation = cells
+        simulation[best].count += 1
+        simulation[best].owner = currentPlayer
+        let result = CascadeEngine.resolve(
+            cells: &simulation,
+            adjacency: adjacency,
+            crackLimit: settings.terrain.crackLimit,
+            captureMode: settings.captureMode
+        )
+        let captured = enemyBefore - enemyCellCount(simulation, player: currentPlayer)
+        hintIndex = best
+        if result.chain > 0, captured > 0 {
+            let suffix = captured == 1 ? "" : "es"
+            hintReason = "Lights a \(result.chain)-burst chain and flips \(captured) enemy hex\(suffix)."
+        } else if result.chain > 0 {
+            hintReason = "Triggers a \(result.chain)-burst chain."
+        } else {
+            hintReason = "Loads a strong hex that is cheap to burst and hard to take."
+        }
+    }
+
+    private func enemyPresent(for player: Int) -> Bool {
+        cells.contains { $0.count > 0 && $0.owner != nil && $0.owner != player }
+    }
+
+    private func enemyCellCount(_ board: [CascadeCell], player: Int) -> Int {
+        board.count { $0.count > 0 && $0.owner != nil && $0.owner != player }
+    }
+
+    private func bestSeedMove(for player: Int, randomized: Bool) -> Int? {
+        var bestIndex: Int?
+        var bestScore = -Double.infinity
+        for index in cells.indices {
+            let cell = cells[index]
+            guard !cell.isVoid, cell.owner == nil || cell.owner == player else { continue }
+            var simulation = cells
+            simulation[index].count += 1
+            simulation[index].owner = player
+            _ = CascadeEngine.resolve(
+                cells: &simulation,
+                adjacency: adjacency,
+                crackLimit: settings.terrain.crackLimit,
+                captureMode: settings.captureMode
+            )
+            var mine = 0
+            var others = 0
+            var enemyCells = 0
+            for simulatedCell in simulation where simulatedCell.count > 0 {
+                if simulatedCell.owner == player {
+                    mine += simulatedCell.count
+                } else {
+                    others += simulatedCell.count
+                    enemyCells += 1
+                }
+            }
+            var score = Double((mine - others) * 2) - Double(enemyCells) * 0.5
+            if randomized { score += Double.random(in: 0..<0.8) }
+            if others == 0 { score += 1_000 }
+            if score > bestScore {
+                bestScore = score
+                bestIndex = index
+            }
+        }
+        return bestIndex
+    }
+
+    private func pause(milliseconds: Int) async {
+        guard milliseconds > 0 else { return }
+        try? await Task.sleep(for: .milliseconds(milliseconds))
+    }
+}

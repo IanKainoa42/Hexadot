@@ -1,0 +1,566 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		3231D70FFD5CC6128965AF62 /* CascadeHexUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6BF34295B40E029D9AB725E /* CascadeHexUITests.swift */; };
+		64B50DF53DFB84EFD0F7FB93 /* HexBoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84F69684480BFD998AAFA579 /* HexBoardView.swift */; };
+		75ABC0EC20F0895322D0CC1A /* CascadeHexApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73D02B0273B645D20FB0CBF5 /* CascadeHexApp.swift */; };
+		817BDF1A8F6F76A9240BCACF /* GameSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D6BD0EF2D3E016FB66F5023 /* GameSettingsView.swift */; };
+		88866210E3F8B8D06C661964 /* GameTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F2FBD744C5F3D062468ECC4 /* GameTypes.swift */; };
+		9E816887523CA4F4C093683B /* GameScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39DC9285BD425C8B0B0934F3 /* GameScreen.swift */; };
+		B5F7464E6458C86BCDA61A25 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2EF32ABD667D7FC5E283D9 /* AppTheme.swift */; };
+		C2379A20700DA2A793D11907 /* CascadeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15CCD42CB3A37F1BA8BAAAE3 /* CascadeEngine.swift */; };
+		C6A6FE8664B8AEEFF86827D3 /* GameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EEDED8C10523E9AD3FF6E2C /* GameStore.swift */; };
+		D40931884CF97204E3848710 /* CascadeEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0E296A5246E0975A411A0A /* CascadeEngineTests.swift */; };
+		F08900EDCF7068B1A3EEE027 /* GameComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28288FAA699DB42D50DB84A5 /* GameComponents.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		BA8D2A8AF4515820AF6C0A94 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B4E534CC52E9DD2EF8E27B18 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4948D00ED26990E0D892D835;
+			remoteInfo = CascadeHex;
+		};
+		FA6E49A8CB35AC5BD9EF0CB6 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B4E534CC52E9DD2EF8E27B18 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4948D00ED26990E0D892D835;
+			remoteInfo = CascadeHex;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0D6BD0EF2D3E016FB66F5023 /* GameSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSettingsView.swift; sourceTree = "<group>"; };
+		15CCD42CB3A37F1BA8BAAAE3 /* CascadeEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CascadeEngine.swift; sourceTree = "<group>"; };
+		28288FAA699DB42D50DB84A5 /* GameComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameComponents.swift; sourceTree = "<group>"; };
+		2EEDED8C10523E9AD3FF6E2C /* GameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameStore.swift; sourceTree = "<group>"; };
+		39DC9285BD425C8B0B0934F3 /* GameScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameScreen.swift; sourceTree = "<group>"; };
+		450FF6929201E49178679A99 /* CascadeHex.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CascadeHex.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5C0E296A5246E0975A411A0A /* CascadeEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CascadeEngineTests.swift; sourceTree = "<group>"; };
+		73D02B0273B645D20FB0CBF5 /* CascadeHexApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CascadeHexApp.swift; sourceTree = "<group>"; };
+		84F69684480BFD998AAFA579 /* HexBoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HexBoardView.swift; sourceTree = "<group>"; };
+		8F2FBD744C5F3D062468ECC4 /* GameTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameTypes.swift; sourceTree = "<group>"; };
+		948FAAB8E5ACCA0DF041F454 /* CascadeHexUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CascadeHexUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9A2EF32ABD667D7FC5E283D9 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
+		B6BF34295B40E029D9AB725E /* CascadeHexUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CascadeHexUITests.swift; sourceTree = "<group>"; };
+		BD8179665D0D56CACB8329C7 /* CascadeHexTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CascadeHexTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		075E5C9E0454C650DE96C97D /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				450FF6929201E49178679A99 /* CascadeHex.app */,
+				BD8179665D0D56CACB8329C7 /* CascadeHexTests.xctest */,
+				948FAAB8E5ACCA0DF041F454 /* CascadeHexUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		1432AB20A0C8BCC6BA83A3D9 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				4AAB4C70AB177B5F5943C732 /* Game */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		3D1FB59AE1C4389D14296498 /* CascadeHexTests */ = {
+			isa = PBXGroup;
+			children = (
+				5C0E296A5246E0975A411A0A /* CascadeEngineTests.swift */,
+			);
+			name = CascadeHexTests;
+			path = Tests/CascadeHexTests;
+			sourceTree = "<group>";
+		};
+		4AAB4C70AB177B5F5943C732 /* Game */ = {
+			isa = PBXGroup;
+			children = (
+				28288FAA699DB42D50DB84A5 /* GameComponents.swift */,
+				39DC9285BD425C8B0B0934F3 /* GameScreen.swift */,
+				0D6BD0EF2D3E016FB66F5023 /* GameSettingsView.swift */,
+				2EEDED8C10523E9AD3FF6E2C /* GameStore.swift */,
+				84F69684480BFD998AAFA579 /* HexBoardView.swift */,
+			);
+			path = Game;
+			sourceTree = "<group>";
+		};
+		99119D146FEFBF262ABE6F78 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				9A2EF32ABD667D7FC5E283D9 /* AppTheme.swift */,
+				73D02B0273B645D20FB0CBF5 /* CascadeHexApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		B93BF4F3C61A3782CC5341B3 /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				15CCD42CB3A37F1BA8BAAAE3 /* CascadeEngine.swift */,
+				8F2FBD744C5F3D062468ECC4 /* GameTypes.swift */,
+			);
+			path = Engine;
+			sourceTree = "<group>";
+		};
+		CDDDAD861705B6C7AAA62EB1 = {
+			isa = PBXGroup;
+			children = (
+				3D1FB59AE1C4389D14296498 /* CascadeHexTests */,
+				FB318FFCF24DE73B7C38A11C /* CascadeHexUITests */,
+				F6BA5A3FC77C2C41D082ED13 /* Sources */,
+				075E5C9E0454C650DE96C97D /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F6BA5A3FC77C2C41D082ED13 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				99119D146FEFBF262ABE6F78 /* App */,
+				B93BF4F3C61A3782CC5341B3 /* Engine */,
+				1432AB20A0C8BCC6BA83A3D9 /* Features */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		FB318FFCF24DE73B7C38A11C /* CascadeHexUITests */ = {
+			isa = PBXGroup;
+			children = (
+				B6BF34295B40E029D9AB725E /* CascadeHexUITests.swift */,
+			);
+			name = CascadeHexUITests;
+			path = Tests/CascadeHexUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		1BAA700A02A546293904DF22 /* CascadeHexTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F78C8B934CB9BE3F3A155AE1 /* Build configuration list for PBXNativeTarget "CascadeHexTests" */;
+			buildPhases = (
+				005CC682FAB43CF90255915B /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				35C6F460BFDB52C062EC4270 /* PBXTargetDependency */,
+			);
+			name = CascadeHexTests;
+			packageProductDependencies = (
+			);
+			productName = CascadeHexTests;
+			productReference = BD8179665D0D56CACB8329C7 /* CascadeHexTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		4948D00ED26990E0D892D835 /* CascadeHex */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 789A02F11E8F570A62AE787C /* Build configuration list for PBXNativeTarget "CascadeHex" */;
+			buildPhases = (
+				1D4A9351270711A5B7DDD5D3 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CascadeHex;
+			packageProductDependencies = (
+			);
+			productName = CascadeHex;
+			productReference = 450FF6929201E49178679A99 /* CascadeHex.app */;
+			productType = "com.apple.product-type.application";
+		};
+		ED439F86B75B804168944731 /* CascadeHexUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EF9C53C068A47B069A55B700 /* Build configuration list for PBXNativeTarget "CascadeHexUITests" */;
+			buildPhases = (
+				86D43CFCBD01FFC7BAB42C7A /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D2C5D6A8F103604A26981FFB /* PBXTargetDependency */,
+			);
+			name = CascadeHexUITests;
+			packageProductDependencies = (
+			);
+			productName = CascadeHexUITests;
+			productReference = 948FAAB8E5ACCA0DF041F454 /* CascadeHexUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B4E534CC52E9DD2EF8E27B18 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					1BAA700A02A546293904DF22 = {
+						DevelopmentTeam = WC46K49VFA;
+					};
+					4948D00ED26990E0D892D835 = {
+						DevelopmentTeam = WC46K49VFA;
+					};
+					ED439F86B75B804168944731 = {
+						DevelopmentTeam = WC46K49VFA;
+						TestTargetID = 4948D00ED26990E0D892D835;
+					};
+				};
+			};
+			buildConfigurationList = 3CE1E5365E40EE0E66778A67 /* Build configuration list for PBXProject "CascadeHex" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = CDDDAD861705B6C7AAA62EB1;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 075E5C9E0454C650DE96C97D /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4948D00ED26990E0D892D835 /* CascadeHex */,
+				1BAA700A02A546293904DF22 /* CascadeHexTests */,
+				ED439F86B75B804168944731 /* CascadeHexUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		005CC682FAB43CF90255915B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D40931884CF97204E3848710 /* CascadeEngineTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1D4A9351270711A5B7DDD5D3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B5F7464E6458C86BCDA61A25 /* AppTheme.swift in Sources */,
+				C2379A20700DA2A793D11907 /* CascadeEngine.swift in Sources */,
+				75ABC0EC20F0895322D0CC1A /* CascadeHexApp.swift in Sources */,
+				F08900EDCF7068B1A3EEE027 /* GameComponents.swift in Sources */,
+				9E816887523CA4F4C093683B /* GameScreen.swift in Sources */,
+				817BDF1A8F6F76A9240BCACF /* GameSettingsView.swift in Sources */,
+				C6A6FE8664B8AEEFF86827D3 /* GameStore.swift in Sources */,
+				88866210E3F8B8D06C661964 /* GameTypes.swift in Sources */,
+				64B50DF53DFB84EFD0F7FB93 /* HexBoardView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		86D43CFCBD01FFC7BAB42C7A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3231D70FFD5CC6128965AF62 /* CascadeHexUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		35C6F460BFDB52C062EC4270 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4948D00ED26990E0D892D835 /* CascadeHex */;
+			targetProxy = FA6E49A8CB35AC5BD9EF0CB6 /* PBXContainerItemProxy */;
+		};
+		D2C5D6A8F103604A26981FFB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4948D00ED26990E0D892D835 /* CascadeHex */;
+			targetProxy = BA8D2A8AF4515820AF6C0A94 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0685D99F54DBAB2E9B4718C0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_CFBundleDisplayName = "Cascade Hex";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ianrichardson.cascadehex;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		090C135CD303C5061AED537C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ianrichardson.cascadehex.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = CascadeHex;
+			};
+			name = Release;
+		};
+		3FB7E20E6F10F05BA842F703 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ianrichardson.cascadehex.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CascadeHex.app/CascadeHex";
+			};
+			name = Release;
+		};
+		5AF54639F86C42C45C694C5B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = WC46K49VFA;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		68599848973355FD7084C259 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ianrichardson.cascadehex.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = CascadeHex;
+			};
+			name = Debug;
+		};
+		69747801C7DA03C5F50ECE3B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_CFBundleDisplayName = "Cascade Hex";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ianrichardson.cascadehex;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		8E52BBC4159E75647EE279B8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = WC46K49VFA;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		CAC8CE98356FACAE7FBB0784 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ianrichardson.cascadehex.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CascadeHex.app/CascadeHex";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3CE1E5365E40EE0E66778A67 /* Build configuration list for PBXProject "CascadeHex" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8E52BBC4159E75647EE279B8 /* Debug */,
+				5AF54639F86C42C45C694C5B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		789A02F11E8F570A62AE787C /* Build configuration list for PBXNativeTarget "CascadeHex" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0685D99F54DBAB2E9B4718C0 /* Debug */,
+				69747801C7DA03C5F50ECE3B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EF9C53C068A47B069A55B700 /* Build configuration list for PBXNativeTarget "CascadeHexUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				68599848973355FD7084C259 /* Debug */,
+				090C135CD303C5061AED537C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F78C8B934CB9BE3F3A155AE1 /* Build configuration list for PBXNativeTarget "CascadeHexTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CAC8CE98356FACAE7FBB0784 /* Debug */,
+				3FB7E20E6F10F05BA842F703 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = B4E534CC52E9DD2EF8E27B18 /* Project object */;
+}

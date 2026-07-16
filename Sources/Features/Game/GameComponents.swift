@@ -1,0 +1,164 @@
+import SwiftUI
+
+struct PlayerScoreboard: View {
+    let store: GameStore
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(0..<store.settings.players, id: \.self) { player in
+                    let theme = PlayerTheme.all[player]
+                    HStack(spacing: 7) {
+                        Circle()
+                            .fill(theme.color)
+                            .frame(width: 10, height: 10)
+                            .shadow(color: theme.color, radius: 4)
+                        Text(theme.name)
+                            .font(.subheadline.weight(.semibold))
+                        Text(store.aiSeats.indices.contains(player) && store.aiSeats[player] ? "AI" : "YOU")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.secondary)
+                        Text(store.displayedScore(player))
+                            .font(.subheadline.monospacedDigit().weight(.bold))
+                            .accessibilityIdentifier("score-\(player)")
+                    }
+                    .foregroundStyle(theme.color)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(theme.color.opacity(0.10), in: Capsule())
+                    .overlay {
+                        Capsule()
+                            .stroke(theme.color.opacity(player == store.currentPlayer && !store.isGameOver ? 0.95 : 0.35), lineWidth: player == store.currentPlayer ? 2 : 1)
+                    }
+                    .opacity(store.alive.indices.contains(player) && store.alive[player] ? 1 : 0.35)
+                }
+            }
+        }
+    }
+}
+
+struct MomentumBar: View {
+    let store: GameStore
+
+    var body: some View {
+        VStack(spacing: 7) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(MomentumMove.allCases) { move in
+                        Button {
+                            store.selectMove(move)
+                        } label: {
+                            HStack(spacing: 7) {
+                                Image(systemName: move.glyph)
+                                    .font(.caption.weight(.black))
+                                Text(move.name)
+                                    .font(.caption.weight(.bold))
+                                if let charge = store.charge(for: move) {
+                                    Text(String(charge))
+                                        .font(.caption2.monospacedDigit().weight(.black))
+                                        .foregroundStyle(AppTheme.background)
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(move.color, in: Capsule())
+                                }
+                            }
+                            .foregroundStyle(move.color)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 8)
+                            .background(AppTheme.panelRaised, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                    .stroke(store.selectedMove == move ? move.color : AppTheme.line, lineWidth: store.selectedMove == move ? 2 : 1)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(store.charge(for: move) == 0 || store.isBusy || store.isGameOver)
+                        .opacity(store.charge(for: move) == 0 ? 0.4 : 1)
+                    }
+                }
+            }
+
+            Text("\(store.selectedMove.name) — \(store.selectedMove.description)")
+                .font(.caption)
+                .foregroundStyle(AppTheme.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+struct TurnStatusView: View {
+    let store: GameStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(store.isGameOver ? AppTheme.muted : store.currentTheme.color)
+                    .frame(width: 8, height: 8)
+                Text(store.status)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(AppTheme.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if store.settings.turnMemory != .off, !store.isGameOver {
+                ProgressView(value: store.timerProgress)
+                    .tint(store.timerProgress < 0.3 ? PlayerTheme.all[1].color : store.timerProgress < 0.6 ? PlayerTheme.all[2].color : PlayerTheme.all[0].color)
+            }
+            if let reason = store.hintReason {
+                Label(reason, systemImage: "lightbulb.fill")
+                    .font(.caption)
+                    .foregroundStyle(Color(red: 1, green: 0.84, blue: 0.42))
+            }
+        }
+        .padding(12)
+        .panelStyle()
+    }
+}
+
+struct RulesView: View {
+    var body: some View {
+        VStack(spacing: 10) {
+            DisclosureGroup("How to play") {
+                RuleList(items: [
+                    "Be the last color with orbs.",
+                    "Tap an empty hex or one of your own to add an orb.",
+                    "A hex bursts when its orb count reaches its number of open neighbors.",
+                    "Clash mode compares the combined arriving force against the defender; Instant mode captures outright.",
+                    "Repeated bursts crack terrain until a hex collapses into a void."
+                ])
+            }
+            DisclosureGroup("Momentum moves") {
+                RuleList(items: MomentumMove.allCases.map { "\($0.name): \($0.description)" })
+            }
+            DisclosureGroup("Strategy") {
+                RuleList(items: [
+                    "Own the rim first: edge hexes burst more cheaply.",
+                    "Prime clusters to one short of critical, then trigger where they touch the enemy.",
+                    "In Clash mode, combine force from several sides to overpower a large stack.",
+                    "Turn on Hint to highlight the strongest Seed move."
+                ])
+            }
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(AppTheme.ink)
+    }
+}
+
+private struct RuleList: View {
+    let items: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(items, id: \.self) { item in
+                HStack(alignment: .top, spacing: 8) {
+                    Circle().fill(AppTheme.muted).frame(width: 4, height: 4).padding(.top, 7)
+                    Text(item)
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+        .padding(.vertical, 8)
+    }
+}

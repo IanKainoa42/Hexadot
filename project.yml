@@ -1,0 +1,62 @@
+name: CascadeHex
+options:
+  bundleIdPrefix: com.ianrichardson
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    DEVELOPMENT_TEAM: WC46K49VFA
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  CascadeHex:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    resources:
+      - path: Resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ianrichardson.cascadehex
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_KEY_CFBundleDisplayName: Cascade Hex
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        TARGETED_DEVICE_FAMILY: "1,2"
+  CascadeHexTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/CascadeHexTests
+    dependencies:
+      - target: CascadeHex
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ianrichardson.cascadehex.tests
+  CascadeHexUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/CascadeHexUITests
+    dependencies:
+      - target: CascadeHex
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ianrichardson.cascadehex.uitests
+schemes:
+  CascadeHex:
+    build:
+      targets:
+        CascadeHex: all
+        CascadeHexTests: [test]
+        CascadeHexUITests: [test]
+    test:
+      targets:
+        - CascadeHexTests
+        - CascadeHexUITests
