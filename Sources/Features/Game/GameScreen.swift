@@ -11,7 +11,10 @@ struct GameScreen: View {
     let store: GameStore
     let access: GameAccessStore
     let gameCenter: GameCenterService
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var presentedSheet: PresentedSheet?
+    @State private var parallaxMotion = ParallaxMotion()
     @State private var hasActiveGame = false
     @State private var didPrepareAccess = false
     @State private var gameCenterMessage: String?
@@ -115,6 +118,21 @@ struct GameScreen: View {
             .onChange(of: gameCenter.activeMatch?.matchID) {
                 if gameCenter.activeMatch != nil { hasActiveGame = true }
             }
+            .onAppear {
+                updateParallax()
+            }
+            .onChange(of: accessibilityReduceMotion) {
+                updateParallax()
+            }
+            .onChange(of: hasActiveGame) {
+                updateParallax()
+            }
+            .onChange(of: scenePhase) {
+                updateParallax()
+            }
+            .onDisappear {
+                parallaxMotion.stop()
+            }
         }
     }
 
@@ -154,7 +172,7 @@ struct GameScreen: View {
 
     private var boardWithWinner: some View {
         ZStack {
-            HexBoardView(store: store)
+            HexBoardView(store: store, parallaxOffset: parallaxMotion.offset)
             if store.isGameOver, let winner = store.winner {
                 VStack(spacing: 12) {
                     Text("\(PlayerTheme.all[winner].name.uppercased()) WINS")
@@ -207,6 +225,12 @@ struct GameScreen: View {
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func updateParallax() {
+        parallaxMotion.setEnabled(
+            scenePhase == .active && hasActiveGame && !accessibilityReduceMotion
+        )
     }
 
     private func startLocalGame(_ settings: GameSettings) -> Bool {

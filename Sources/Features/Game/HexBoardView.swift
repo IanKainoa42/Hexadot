@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HexBoardView: View {
     let store: GameStore
+    let parallaxOffset: CGSize
 
     var body: some View {
         GeometryReader { geometry in
@@ -29,7 +30,7 @@ struct HexBoardView: View {
             }
         }
         .aspectRatio(HexBoardLayout.aspectRatio(for: store.coordinates), contentMode: .fit)
-        .background(Color(red: 0.043, green: 0.067, blue: 0.133), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(AppTheme.board, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(store.isGameOver ? AppTheme.muted.opacity(0.4) : store.currentTheme.color.opacity(0.55))
@@ -70,7 +71,7 @@ struct HexBoardView: View {
         let path = HexBoardLayout.hexPath(center: center, radius: radius)
 
         if cell.isVoid {
-            context.fill(path, with: .color(Color(red: 0.018, green: 0.03, blue: 0.06)))
+            context.fill(path, with: .color(AppTheme.void))
             return
         }
 
@@ -85,8 +86,8 @@ struct HexBoardView: View {
             return
         }
 
-        context.fill(path, with: .color(Color(red: 0.094, green: 0.13, blue: 0.24)))
-        context.stroke(path, with: .color(Color.white.opacity(0.06)), lineWidth: 1)
+        context.fill(path, with: .color(AppTheme.cell))
+        context.stroke(path, with: .color(Color.white.opacity(0.07)), lineWidth: 1)
 
         if let owner = cell.owner, cell.count > 0 {
             let ownerColor = PlayerTheme.all[owner].color
@@ -138,7 +139,13 @@ struct HexBoardView: View {
 
     private func drawPips(count: Int, center: CGPoint, radius: CGFloat, color: Color, context: inout GraphicsContext) {
         if count > 12 {
-            drawText(String(count), at: center, color: color, size: radius * 0.62, context: &context)
+            drawText(
+                String(count),
+                at: CGPoint(x: center.x + parallaxOffset.width, y: center.y + parallaxOffset.height),
+                color: color,
+                size: radius * 0.62,
+                context: &context
+            )
             return
         }
         let pipRadius = max(2, radius * (count <= 3 ? 0.11 : 0.085))
@@ -149,13 +156,38 @@ struct HexBoardView: View {
             let row = pip / columns
             let column = pip % columns
             let countInRow = min(columns, count - row * columns)
-            let x = center.x + (CGFloat(column) - CGFloat(countInRow - 1) / 2) * spacing
-            let y = center.y + (CGFloat(row) - CGFloat(rows - 1) / 2) * spacing
+            let x = center.x + (CGFloat(column) - CGFloat(countInRow - 1) / 2) * spacing + parallaxOffset.width
+            let y = center.y + (CGFloat(row) - CGFloat(rows - 1) / 2) * spacing + parallaxOffset.height
+            let pipCenter = CGPoint(x: x, y: y)
+            let pipPath = Path(ellipseIn: CGRect(x: x - pipRadius, y: y - pipRadius, width: pipRadius * 2, height: pipRadius * 2))
             var pipContext = context
-            pipContext.addFilter(.shadow(color: color, radius: pipRadius))
+            pipContext.addFilter(.shadow(color: color.opacity(0.9), radius: pipRadius * 1.15))
             pipContext.fill(
-                Path(ellipseIn: CGRect(x: x - pipRadius, y: y - pipRadius, width: pipRadius * 2, height: pipRadius * 2)),
-                with: .color(color)
+                pipPath,
+                with: .radialGradient(
+                    Gradient(stops: [
+                        .init(color: Color.white.opacity(0.72), location: 0),
+                        .init(color: color, location: 0.28),
+                        .init(color: color.opacity(0.82), location: 0.68),
+                        .init(color: Color.black.opacity(0.48), location: 1)
+                    ]),
+                    center: CGPoint(
+                        x: pipCenter.x - pipRadius * 0.32 - parallaxOffset.width * 0.12,
+                        y: pipCenter.y - pipRadius * 0.38 - parallaxOffset.height * 0.12
+                    ),
+                    startRadius: 0,
+                    endRadius: pipRadius * 1.34
+                )
+            )
+            let highlightRadius = max(0.8, pipRadius * 0.18)
+            pipContext.fill(
+                Path(ellipseIn: CGRect(
+                    x: pipCenter.x - pipRadius * 0.48 - highlightRadius,
+                    y: pipCenter.y - pipRadius * 0.50 - highlightRadius,
+                    width: highlightRadius * 2,
+                    height: highlightRadius * 2
+                )),
+                with: .color(Color.white.opacity(0.46))
             )
         }
     }

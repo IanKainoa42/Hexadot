@@ -11,6 +11,7 @@
 		3231D70FFD5CC6128965AF62 /* CascadeHexUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6BF34295B40E029D9AB725E /* CascadeHexUITests.swift */; };
 		3F3551189ED996E22792ACED /* DailyGameAllowance.swift in Sources */ = {isa = PBXBuildFile; fileRef = D63FAD0B79D7D709F390881C /* DailyGameAllowance.swift */; };
 		4A0C6575235C281ABEDFDFFF /* GameAccessStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B41257B80BB074CE589AE58 /* GameAccessStore.swift */; };
+		5840D5A92066059DE997C4EB /* ParallaxMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6028FEC18044A8E401B7366 /* ParallaxMotion.swift */; };
 		64B50DF53DFB84EFD0F7FB93 /* HexBoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84F69684480BFD998AAFA579 /* HexBoardView.swift */; };
 		6F229C230DB9DE21875006D0 /* GameCenterService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CFDBFA5FC7AC5C4A8EE0E96 /* GameCenterService.swift */; };
 		75ABC0EC20F0895322D0CC1A /* CascadeHexApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73D02B0273B645D20FB0CBF5 /* CascadeHexApp.swift */; };
@@ -63,6 +64,7 @@
 		9A2EF32ABD667D7FC5E283D9 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		9CFDBFA5FC7AC5C4A8EE0E96 /* GameCenterService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenterService.swift; sourceTree = "<group>"; };
 		B4A575E98D7FCBDAAA0F9754 /* OnlineMatchSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineMatchSnapshot.swift; sourceTree = "<group>"; };
+		B6028FEC18044A8E401B7366 /* ParallaxMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParallaxMotion.swift; sourceTree = "<group>"; };
 		B6BF34295B40E029D9AB725E /* CascadeHexUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CascadeHexUITests.swift; sourceTree = "<group>"; };
 		BD8179665D0D56CACB8329C7 /* CascadeHexTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CascadeHexTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BFB0A63E4DFA146923D77A9F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -146,6 +148,7 @@
 			children = (
 				9A2EF32ABD667D7FC5E283D9 /* AppTheme.swift */,
 				73D02B0273B645D20FB0CBF5 /* CascadeHexApp.swift */,
+				B6028FEC18044A8E401B7366 /* ParallaxMotion.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -328,6 +331,7 @@
 				88866210E3F8B8D06C661964 /* GameTypes.swift in Sources */,
 				64B50DF53DFB84EFD0F7FB93 /* HexBoardView.swift in Sources */,
 				89A9BCDB1D6E88D1FDC6315A /* OnlineMatchSnapshot.swift in Sources */,
+				5840D5A92066059DE997C4EB /* ParallaxMotion.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -365,6 +369,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = hexadot;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.strategy-games";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Tilting your device adds a subtle depth effect to the game pieces.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -445,7 +450,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = WC46K49VFA;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -497,6 +502,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = hexadot;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.strategy-games";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Tilting your device adds a subtle depth effect to the game pieces.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -545,7 +551,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = WC46K49VFA;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
