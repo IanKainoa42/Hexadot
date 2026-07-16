@@ -19,10 +19,24 @@ final class GameAccessStore {
 
     init(
         allowance: DailyGameAllowance = DailyGameAllowance(),
-        bypassPurchases: Bool = ProcessInfo.processInfo.arguments.contains("-ui-testing")
+        bypassPurchases: Bool? = nil
     ) {
         self.allowance = allowance
-        self.bypassPurchases = bypassPurchases
+        self.bypassPurchases = bypassPurchases ?? Self.shouldBypassPurchases
+    }
+
+    private static var shouldBypassPurchases: Bool {
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-ui-testing") { return true }
+        #if DEBUG
+        let defaults = UserDefaults.standard
+        let key = "hexadot.debug.fullGameUnlocked"
+        if arguments.contains("-lock-full-game") { defaults.removeObject(forKey: key) }
+        if arguments.contains("-unlock-full-game") { defaults.set(true, forKey: key) }
+        return defaults.bool(forKey: key)
+        #else
+        return false
+        #endif
     }
 
     var gamesRemainingToday: Int {
