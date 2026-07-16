@@ -1,0 +1,1 @@
+strategy,board game,hex,chain reaction,tactics,offline,multiplayer,ai,puzzle,abstract

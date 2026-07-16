@@ -1,0 +1,24 @@
+One dot can change the whole board.
+
+hexadot is a turn-based strategy game built around chain reactions on a shifting hex grid. Place your dots, build toward critical mass, and trigger cascades that spread across neighboring cells. The last color standing wins.
+
+EVERY MOVE MATTERS
+Grow your position one dot at a time. A crowded hex bursts into its neighbors, creating captures, counter-captures, and long tactical chains.
+
+CLASH OR INSTANT CAPTURE
+Choose the rules that fit your match. Clash mode rewards careful buildup and combined force. Instant mode creates faster, more volatile battles.
+
+A BOARD THAT FIGHTS BACK
+Cracked hexes can collapse into voids, changing critical mass and reshaping future cascades. Add frozen hexes and bulwarks for even more tactical variety.
+
+PLAY YOUR WAY
+• Solo against computer-controlled opponents
+• Pass-and-play with up to four players
+• Multiple board sizes and speed settings
+• Optional hints and turn timer
+• Momentum moves for tactical pushes and pivots
+• Winning-cascade replay
+
+Designed natively for iPhone and iPad with responsive layouts, smooth animations, haptic feedback, and full offline play.
+
+No accounts. No ads. No tracking. No data collection.

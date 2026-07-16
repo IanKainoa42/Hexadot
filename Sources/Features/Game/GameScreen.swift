@@ -19,12 +19,12 @@ struct GameScreen: View {
                 }
             }
             .background(AppTheme.backgroundGradient.ignoresSafeArea())
-            .navigationTitle("CASCADE")
+            .navigationTitle("HEXADOT")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(AppTheme.panel.opacity(0.92), for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Text("HEX EDITION")
+                    Text("CHAIN REACTION")
                         .font(.caption2.weight(.bold))
                         .tracking(1.5)
                         .foregroundStyle(AppTheme.muted)

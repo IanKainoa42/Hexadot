@@ -1,6 +1,6 @@
-# Cascade Hex — native iOS app
+# hexadot — native iOS app
 
-This is the native SwiftUI port of `prototypes/cascade-hex.html`. It contains no WebView and has no runtime web dependency.
+hexadot is the native SwiftUI edition of `prototypes/cascade-hex.html`. It contains no WebView and has no runtime web dependency.
 
 ## Generate and build
 

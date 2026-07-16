@@ -13,6 +13,7 @@
 		817BDF1A8F6F76A9240BCACF /* GameSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D6BD0EF2D3E016FB66F5023 /* GameSettingsView.swift */; };
 		88866210E3F8B8D06C661964 /* GameTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F2FBD744C5F3D062468ECC4 /* GameTypes.swift */; };
 		9E816887523CA4F4C093683B /* GameScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39DC9285BD425C8B0B0934F3 /* GameScreen.swift */; };
+		B28708DDF5443B22F68585EB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BFB0A63E4DFA146923D77A9F /* Assets.xcassets */; };
 		B5F7464E6458C86BCDA61A25 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2EF32ABD667D7FC5E283D9 /* AppTheme.swift */; };
 		C2379A20700DA2A793D11907 /* CascadeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15CCD42CB3A37F1BA8BAAAE3 /* CascadeEngine.swift */; };
 		C6A6FE8664B8AEEFF86827D3 /* GameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EEDED8C10523E9AD3FF6E2C /* GameStore.swift */; };
@@ -52,6 +53,7 @@
 		9A2EF32ABD667D7FC5E283D9 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		B6BF34295B40E029D9AB725E /* CascadeHexUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CascadeHexUITests.swift; sourceTree = "<group>"; };
 		BD8179665D0D56CACB8329C7 /* CascadeHexTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CascadeHexTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		BFB0A63E4DFA146923D77A9F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -94,6 +96,14 @@
 			path = Game;
 			sourceTree = "<group>";
 		};
+		809CB70860AA436C235FA26C /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				BFB0A63E4DFA146923D77A9F /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
 		99119D146FEFBF262ABE6F78 /* App */ = {
 			isa = PBXGroup;
 			children = (
@@ -117,6 +127,7 @@
 			children = (
 				3D1FB59AE1C4389D14296498 /* CascadeHexTests */,
 				FB318FFCF24DE73B7C38A11C /* CascadeHexUITests */,
+				809CB70860AA436C235FA26C /* Resources */,
 				F6BA5A3FC77C2C41D082ED13 /* Sources */,
 				075E5C9E0454C650DE96C97D /* Products */,
 			);
@@ -167,6 +178,7 @@
 			buildConfigurationList = 789A02F11E8F570A62AE787C /* Build configuration list for PBXNativeTarget "CascadeHex" */;
 			buildPhases = (
 				1D4A9351270711A5B7DDD5D3 /* Sources */,
+				6C114FC2B95B1C86C2738648 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -239,6 +251,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		6C114FC2B95B1C86C2738648 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B28708DDF5443B22F68585EB /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		005CC682FAB43CF90255915B /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -294,7 +317,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				INFOPLIST_KEY_CFBundleDisplayName = "Cascade Hex";
+				INFOPLIST_KEY_CFBundleDisplayName = hexadot;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.strategy-games";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -423,7 +448,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				INFOPLIST_KEY_CFBundleDisplayName = "Cascade Hex";
+				INFOPLIST_KEY_CFBundleDisplayName = hexadot;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.strategy-games";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
