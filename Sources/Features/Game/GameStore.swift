@@ -170,7 +170,7 @@ final class GameStore {
             }
             spend(move)
             perform(move: move, at: index) { cells in
-                cells[index].frozenTurns = self.settings.players
+                cells[index].frozenTurns = self.settings.players * 3
             }
         case .siphon:
             guard cell.count > 0, (charge(for: move) ?? 0) > 0 else {
@@ -192,7 +192,7 @@ final class GameStore {
             }
             spend(move)
             perform(move: move, at: index) { cells in
-                cells[index].wallTurns = self.settings.players
+                cells[index].wallTurns = self.settings.players * 3
                 cells[index].owner = nil
                 cells[index].count = 0
             }
