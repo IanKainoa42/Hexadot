@@ -106,6 +106,43 @@ final class CascadeEngineTests: XCTestCase {
         XCTAssertTrue(cells[setup.source].isVoid)
     }
 
+    @MainActor
+    func testSelfEliminatingFinalCollapseAwardsOtherPlayer() async throws {
+        var settings = GameSettings()
+        settings.players = 2
+        settings.boardSize = .small
+        settings.terrain = .brittle
+        settings.speed = .fast
+        settings.aiSeats = [false, false, false, false]
+
+        let store = GameStore()
+        store.newGame(settings: settings)
+        store.cells = Array(repeating: CascadeCell(owner: nil, isVoid: true), count: store.cells.count)
+
+        let cyanIsland = try XCTUnwrap(store.coordinates.firstIndex(of: AxialCoordinate(q: -2, r: 0)))
+        let roseIsland = try XCTUnwrap(store.coordinates.firstIndex(of: AxialCoordinate(q: 2, r: 0)))
+        store.cells[cyanIsland] = CascadeCell(owner: 0, count: 1, cracks: 1)
+        store.cells[roseIsland] = CascadeCell(owner: 1, count: 1, cracks: 1)
+        store.everOwned = [true, true]
+        store.hasMoved = [true, true]
+        store.currentPlayer = 0
+        store.isOnlineGame = true
+        store.onlineLocalSeat = 0
+        var terminalSnapshot: OnlineMatchSnapshot?
+        store.onlineTurnCompleted = { snapshot, didEnd in
+            if didEnd { terminalSnapshot = snapshot }
+        }
+
+        store.tapCell(cyanIsland)
+        for _ in 0..<40 where !store.isGameOver {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+
+        XCTAssertTrue(store.isGameOver)
+        XCTAssertEqual(terminalSnapshot?.cells.filter { $0.count > 0 }.count, 0)
+        XCTAssertEqual(store.winner, 1)
+    }
+
     private func lineSetup() throws -> (cells: [CascadeCell], adjacency: [[Int]], source: Int, target: Int) {
         let coordinates = CascadeEngine.coordinates(radius: 1)
         let adjacency = CascadeEngine.adjacency(for: coordinates)

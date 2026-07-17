@@ -342,7 +342,9 @@ final class GameStore {
         let withOrbs = (0..<settings.players).filter { ownsCount($0) > 0 }
         if established.count >= 2, withOrbs.count <= 1 {
             isGameOver = true
-            winner = withOrbs.first ?? mover
+            winner = withOrbs.first ?? (1..<settings.players)
+                .map { (mover + $0) % settings.players }
+                .first { everOwned[$0] }
             refreshHint()
             if isOnlineGame {
                 isOnlineSubmitting = true
