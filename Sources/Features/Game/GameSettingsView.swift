@@ -7,6 +7,7 @@ struct GameSettingsView: View {
     let onUnlock: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var draft: GameSettings
+    @AppStorage(SoundManager.enabledKey) private var soundEnabled = true
 
     init(
         store: GameStore,
@@ -51,6 +52,10 @@ struct GameSettingsView: View {
                     Toggle("Show best Seed hint", isOn: $draft.hintsEnabled)
                 }
 
+                Section("Sound") {
+                    Toggle("Sound effects", isOn: $soundEnabled)
+                }
+
                 Section("Seats") {
                     ForEach(0..<draft.players, id: \.self) { player in
                         if player > 0, !isFullGameUnlocked {
@@ -77,6 +82,9 @@ struct GameSettingsView: View {
             }
             .navigationTitle("New Game")
             .navigationBarTitleDisplayMode(.inline)
+            .onChange(of: soundEnabled) { _, newValue in
+                SoundManager.shared.isEnabled = newValue
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

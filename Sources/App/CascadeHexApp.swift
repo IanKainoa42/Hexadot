@@ -10,6 +10,9 @@ struct CascadeHexApp: App {
         WindowGroup {
             GameScreen(store: store, access: access, gameCenter: gameCenter)
                 .preferredColorScheme(.dark)
+                .task {
+                    _ = SoundManager.shared   // preload effect pools before the first tap
+                }
         }
     }
 }

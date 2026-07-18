@@ -254,6 +254,7 @@ final class GameStore {
             lastMover = currentPlayer
             lastMoveIndex = index
             hapticTrigger += 1
+            SoundManager.shared.play(.place)
             let result = await animateResolution(token: token, slowMotion: false)
             guard !Task.isCancelled, generation == token else { return }
             isBusy = false
@@ -267,6 +268,7 @@ final class GameStore {
         var guardCount = 0
         let multiplier = slowMotion ? 2.6 : 1
         let base = Double(settings.speed.waveMilliseconds) * multiplier
+        let soundOn = !slowMotion   // stay silent during the looping game-over replay
 
         while guardCount < 100_000 {
             guard !Task.isCancelled, generation == token else { return result }
@@ -276,6 +278,7 @@ final class GameStore {
             guardCount += 1
             result.chain += wave.count
             exploding = Set(wave)
+            if soundOn { SoundManager.shared.play(.burst) }
             await pause(milliseconds: Int(base * 0.5))
 
             let newFlights = wave.flatMap { source -> [OrbFlight] in
@@ -301,13 +304,15 @@ final class GameStore {
             await pause(milliseconds: flightMilliseconds + 30)
 
             let before = cells
-            result.collapses += CascadeEngine.applyWave(
+            let collapsed = CascadeEngine.applyWave(
                 cells: &cells,
                 adjacency: adjacency,
                 crackLimit: settings.terrain.crackLimit,
                 captureMode: settings.captureMode,
                 exploding: wave
             )
+            result.collapses += collapsed
+            if soundOn && collapsed > 0 { SoundManager.shared.play(.collapse) }
             exploding = []
             flights = []
             var waveFeedback: [Int: CellFeedback] = [:]

@@ -27,6 +27,8 @@
 		D40931884CF97204E3848710 /* CascadeEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0E296A5246E0975A411A0A /* CascadeEngineTests.swift */; };
 		F08900EDCF7068B1A3EEE027 /* GameComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28288FAA699DB42D50DB84A5 /* GameComponents.swift */; };
 		F3C83ABF1D118FAD751AEBF8 /* FullGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CFF71CA04E3D05963ACA705 /* FullGameView.swift */; };
+		A1B2C3D4E5F6000000000102 /* SoundManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000101 /* SoundManager.swift */; };
+		A1B2C3D4E5F6000000000202 /* Sounds in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000201 /* Sounds */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -70,6 +72,8 @@
 		BFB0A63E4DFA146923D77A9F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C87B8010CE1FB90262ECA4C8 /* OnlineMatchSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineMatchSnapshotTests.swift; sourceTree = "<group>"; };
 		D63FAD0B79D7D709F390881C /* DailyGameAllowance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyGameAllowance.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000000000101 /* SoundManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundManager.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000000000201 /* Sounds */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Sounds; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -130,6 +134,7 @@
 			isa = PBXGroup;
 			children = (
 				BFB0A63E4DFA146923D77A9F /* Assets.xcassets */,
+				A1B2C3D4E5F6000000000201 /* Sounds */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -149,6 +154,7 @@
 				9A2EF32ABD667D7FC5E283D9 /* AppTheme.swift */,
 				73D02B0273B645D20FB0CBF5 /* CascadeHexApp.swift */,
 				B6028FEC18044A8E401B7366 /* ParallaxMotion.swift */,
+				A1B2C3D4E5F6000000000101 /* SoundManager.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -297,6 +303,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B28708DDF5443B22F68585EB /* Assets.xcassets in Resources */,
+				A1B2C3D4E5F6000000000202 /* Sounds in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -332,6 +339,7 @@
 				64B50DF53DFB84EFD0F7FB93 /* HexBoardView.swift in Sources */,
 				89A9BCDB1D6E88D1FDC6315A /* OnlineMatchSnapshot.swift in Sources */,
 				5840D5A92066059DE997C4EB /* ParallaxMotion.swift in Sources */,
+				A1B2C3D4E5F6000000000102 /* SoundManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
