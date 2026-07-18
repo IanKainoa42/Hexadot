@@ -42,39 +42,19 @@ struct MomentumBar: View {
 
     var body: some View {
         VStack(spacing: 7) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(MomentumMove.allCases) { move in
-                        Button {
-                            store.selectMove(move)
-                        } label: {
-                            HStack(spacing: 7) {
-                                Image(systemName: move.glyph)
-                                    .font(.caption.weight(.black))
-                                Text(move.name)
-                                    .font(.caption.weight(.bold))
-                                if let charge = store.charge(for: move) {
-                                    Text(String(charge))
-                                        .font(.caption2.monospacedDigit().weight(.black))
-                                        .foregroundStyle(AppTheme.background)
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(move.color, in: Capsule())
-                                }
-                            }
-                            .foregroundStyle(move.color)
-                            .padding(.horizontal, 11)
-                            .padding(.vertical, 8)
-                            .background(AppTheme.panelRaised, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                    .stroke(store.selectedMove == move ? move.color : AppTheme.line, lineWidth: store.selectedMove == move ? 2 : 1)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(store.charge(for: move) == 0 || !store.canCurrentDeviceAct)
-                        .opacity(store.charge(for: move) == 0 ? 0.4 : 1)
+            // All five moves share the bar's width in one row — no horizontal scroll,
+            // so the last move (Bulwark) is never hidden off the edge.
+            HStack(spacing: 7) {
+                ForEach(MomentumMove.allCases) { move in
+                    Button {
+                        store.selectMove(move)
+                    } label: {
+                        moveTile(move)
                     }
+                    .buttonStyle(.plain)
+                    .disabled(store.charge(for: move) == 0 || !store.canCurrentDeviceAct)
+                    .opacity(store.charge(for: move) == 0 ? 0.4 : 1)
+                    .accessibilityLabel("\(move.name), \(chargeAccessibility(move))")
                 }
             }
 
@@ -83,6 +63,48 @@ struct MomentumBar: View {
                 .foregroundStyle(AppTheme.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func moveTile(_ move: MomentumMove) -> some View {
+        let selected = store.selectedMove == move
+        return VStack(spacing: 4) {
+            Image(systemName: move.glyph)
+                .font(.callout.weight(.black))
+            Text(move.name)
+                .font(.caption2.weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            Text(chargeBadge(move))
+                .font(.caption2.monospacedDigit().weight(.black))
+                .foregroundStyle(store.charge(for: move) == nil ? move.color : AppTheme.background)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 1)
+                .background(store.charge(for: move) == nil ? Color.clear : move.color, in: Capsule())
+                .overlay {
+                    if store.charge(for: move) == nil {
+                        Capsule().stroke(move.color.opacity(0.5), lineWidth: 1)
+                    }
+                }
+        }
+        .foregroundStyle(move.color)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 9)
+        .padding(.horizontal, 4)
+        .background(AppTheme.panelRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(selected ? move.color : AppTheme.line, lineWidth: selected ? 2 : 1)
+        }
+    }
+
+    private func chargeBadge(_ move: MomentumMove) -> String {
+        if let charge = store.charge(for: move) { return String(charge) }
+        return "∞"
+    }
+
+    private func chargeAccessibility(_ move: MomentumMove) -> String {
+        if let charge = store.charge(for: move) { return "\(charge) charges" }
+        return "unlimited"
     }
 }
 

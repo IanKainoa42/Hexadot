@@ -9,10 +9,13 @@ final class GameCenterService {
     private(set) var isMultiplayerRestricted = false
     private(set) var activeMatch: GKTurnBasedMatch?
     private(set) var statusMessage = "Sign in to Game Center to play online."
+    /// Bumped every time an authentication attempt finishes (success or failure) so the
+    /// UI can react to the *result* instead of reading a stale status synchronously.
+    private(set) var authResolvedToken = 0
 
     private weak var store: GameStore?
     private let listener = TurnBasedEventListener()
-    private var isAuthenticating = false
+    private(set) var isAuthenticating = false
 
     init() {
         listener.service = self
@@ -52,8 +55,11 @@ final class GameCenterService {
                         ? "Multiplayer is restricted for this Game Center account."
                         : "Game Center ready."
                 } else {
-                    self.statusMessage = error?.localizedDescription ?? "Game Center sign-in is unavailable."
+                    // Prefer a plain-language, actionable prompt over the raw GameKit error
+                    // ("…local player has not been authenticated"), which reads as a dead end.
+                    self.statusMessage = "Sign in to Game Center in the Settings app, then tap Online again."
                 }
+                self.authResolvedToken &+= 1
             }
         }
     }

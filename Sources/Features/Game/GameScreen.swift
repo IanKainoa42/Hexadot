@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct GameScreen: View {
     enum PresentedSheet: String, Identifiable {
@@ -18,6 +19,8 @@ struct GameScreen: View {
     @State private var hasActiveGame = false
     @State private var didPrepareAccess = false
     @State private var gameCenterMessage: String?
+    @State private var pendingOnline = false
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack {
@@ -96,9 +99,15 @@ struct GameScreen: View {
                 get: { gameCenterMessage != nil },
                 set: { if !$0 { gameCenterMessage = nil } }
             )) {
+                if !gameCenter.canPlayOnline, let url = URL(string: UIApplication.openSettingsURLString) {
+                    Button("Open Settings") { openURL(url) }
+                }
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(gameCenterMessage ?? "")
+            }
+            .onChange(of: gameCenter.authResolvedToken) {
+                resolvePendingOnline()
             }
             .sensoryFeedback(.impact, trigger: store.hapticTrigger)
             .task {
@@ -273,12 +282,33 @@ struct GameScreen: View {
             showFullGame()
             return
         }
-        guard gameCenter.canPlayOnline else {
-            gameCenter.authenticate()
-            gameCenterMessage = gameCenter.statusMessage
+        if gameCenter.canPlayOnline {
+            presentedSheet = .gameCenter
             return
         }
-        presentedSheet = .gameCenter
+        // Not signed in. Kick off (or retry) authentication. GameKit only presents its
+        // sign-in UI on the first attempt; re-calling after a failure won't re-invoke the
+        // handler, so we must not wait forever on it.
+        let alreadyResolved = gameCenter.authResolvedToken > 0
+        pendingOnline = true
+        gameCenter.authenticate()
+        if alreadyResolved {
+            // A prior attempt already finished without access — guide the user now
+            // instead of hanging on a callback that won't fire again.
+            resolvePendingOnline()
+        }
+        // Otherwise the very first attempt is still in flight; .onChange(authResolvedToken)
+        // will present the matchmaker on success or show guidance on failure.
+    }
+
+    private func resolvePendingOnline() {
+        guard pendingOnline else { return }
+        pendingOnline = false
+        if gameCenter.canPlayOnline {
+            presentedSheet = .gameCenter
+        } else {
+            gameCenterMessage = gameCenter.statusMessage
+        }
     }
 }
 
