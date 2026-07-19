@@ -29,6 +29,8 @@
 		F3C83ABF1D118FAD751AEBF8 /* FullGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CFF71CA04E3D05963ACA705 /* FullGameView.swift */; };
 		A1B2C3D4E5F6000000000102 /* SoundManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000101 /* SoundManager.swift */; };
 		A1B2C3D4E5F6000000000202 /* Sounds in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000201 /* Sounds */; };
+		A1B2C3D4E5F6000000000302 /* MusicManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000301 /* MusicManager.swift */; };
+		A1B2C3D4E5F6000000000402 /* Music in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000401 /* Music */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -74,6 +76,8 @@
 		D63FAD0B79D7D709F390881C /* DailyGameAllowance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyGameAllowance.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000101 /* SoundManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundManager.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000201 /* Sounds */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Sounds; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000000000301 /* MusicManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicManager.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000000000401 /* Music */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Music; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -135,6 +139,7 @@
 			children = (
 				BFB0A63E4DFA146923D77A9F /* Assets.xcassets */,
 				A1B2C3D4E5F6000000000201 /* Sounds */,
+				A1B2C3D4E5F6000000000401 /* Music */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -155,6 +160,7 @@
 				73D02B0273B645D20FB0CBF5 /* CascadeHexApp.swift */,
 				B6028FEC18044A8E401B7366 /* ParallaxMotion.swift */,
 				A1B2C3D4E5F6000000000101 /* SoundManager.swift */,
+				A1B2C3D4E5F6000000000301 /* MusicManager.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -304,6 +310,7 @@
 			files = (
 				B28708DDF5443B22F68585EB /* Assets.xcassets in Resources */,
 				A1B2C3D4E5F6000000000202 /* Sounds in Resources */,
+				A1B2C3D4E5F6000000000402 /* Music in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -340,6 +347,7 @@
 				89A9BCDB1D6E88D1FDC6315A /* OnlineMatchSnapshot.swift in Sources */,
 				5840D5A92066059DE997C4EB /* ParallaxMotion.swift in Sources */,
 				A1B2C3D4E5F6000000000102 /* SoundManager.swift in Sources */,
+				A1B2C3D4E5F6000000000302 /* MusicManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

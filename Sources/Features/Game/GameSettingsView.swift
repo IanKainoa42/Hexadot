@@ -8,6 +8,7 @@ struct GameSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: GameSettings
     @AppStorage(SoundManager.enabledKey) private var soundEnabled = true
+    @AppStorage(MusicManager.enabledKey) private var musicEnabled = true
 
     init(
         store: GameStore,
@@ -54,6 +55,7 @@ struct GameSettingsView: View {
 
                 Section("Sound") {
                     Toggle("Sound effects", isOn: $soundEnabled)
+                    Toggle("Music", isOn: $musicEnabled)
                 }
 
                 Section("Seats") {
@@ -84,6 +86,9 @@ struct GameSettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: soundEnabled) { _, newValue in
                 SoundManager.shared.isEnabled = newValue
+            }
+            .onChange(of: musicEnabled) { _, newValue in
+                MusicManager.shared.isEnabled = newValue
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

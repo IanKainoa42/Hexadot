@@ -12,6 +12,7 @@ struct CascadeHexApp: App {
                 .preferredColorScheme(.dark)
                 .task {
                     _ = SoundManager.shared   // preload effect pools before the first tap
+                    MusicManager.shared.start()
                 }
         }
     }
