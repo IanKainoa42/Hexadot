@@ -18,30 +18,43 @@ enum GameSound {
     }
 }
 
-/// Lightweight AVAudioPlayer-backed effects player.
+/// AVAudioEngine-backed effects player with a shared reverb tail so bursts
+/// bloom and wash out like breaking surf rather than firing as dry pops.
 ///
-/// - Each clip is preloaded into a small ring of players so overlapping bursts
-///   in a fast chain reaction can all sound at once.
-/// - Uses the `.ambient` audio session category: effects respect the hardware
-///   mute switch and mix over (rather than interrupting) any background audio,
-///   which leaves room for the ambient backtrack to be added later.
-/// - The on/off preference lives in UserDefaults (key `soundEnabled`) so it is
-///   independent of `GameSettings` — no Codable migration, and mute never rides
-///   along in online match snapshots.
+/// Graph: a pool of `AVAudioPlayerNode`s → one `AVAudioUnitReverb` (cathedral,
+/// the longest factory tail) → main mixer. Rotating the pool lets overlapping
+/// bursts in a fast chain ring out together; interrupting a reused node only
+/// stops feeding new samples — the reverb keeps ringing the tail already sent,
+/// so crashes layer naturally.
+///
+/// Uses the `.ambient` session so effects respect the hardware mute switch and
+/// mix under the ambient soundtrack. The on/off preference lives in
+/// UserDefaults (key `soundEnabled`), independent of `GameSettings`.
 @MainActor
 final class SoundManager {
     static let shared = SoundManager()
 
     static let enabledKey = "soundEnabled"
 
+    // ---- Tuning: dial these by ear ----
+    /// Reverb space. Cathedral has the longest decay of the factory presets.
+    private let reverbPreset: AVAudioUnitReverbPreset = .cathedral
+    /// 0 = fully dry, 100 = only tail. Higher = wetter / more wash.
+    private let reverbWetDryMix: Float = 62
+    /// Concurrent voices; enough headroom for a long burst chain.
+    private let nodeCount = 8
+    // -----------------------------------
+
     var isEnabled: Bool {
         didSet { UserDefaults.standard.set(isEnabled, forKey: Self.enabledKey) }
     }
 
-    private var pools: [String: [AVAudioPlayer]] = [:]
-    private var cursor: [String: Int] = [:]
-    private let poolSize = 4
-    private var sessionActivated = false
+    private let engine = AVAudioEngine()
+    private let reverb = AVAudioUnitReverb()
+    private var buffers: [String: AVAudioPCMBuffer] = [:]
+    private var nodes: [AVAudioPlayerNode] = []
+    private var cursor = 0
+    private var configured = false
 
     private init() {
         if UserDefaults.standard.object(forKey: Self.enabledKey) == nil {
@@ -49,48 +62,60 @@ final class SoundManager {
         } else {
             isEnabled = UserDefaults.standard.bool(forKey: Self.enabledKey)
         }
-        preloadAll()
+        configure()
     }
 
     func play(_ sound: GameSound) {
-        guard isEnabled else { return }
-        activateSessionIfNeeded()
+        guard isEnabled, configured else { return }
+        startEngineIfNeeded()
+        guard engine.isRunning, !nodes.isEmpty else { return }
         let name = sound.variants.randomElement() ?? sound.variants[0]
-        guard let players = pools[name], !players.isEmpty else { return }
-        let start = cursor[name] ?? 0
-        var chosen = players[start % players.count]
-        for offset in 0..<players.count {
-            let candidate = players[(start + offset) % players.count]
-            if !candidate.isPlaying { chosen = candidate; break }
-        }
-        cursor[name] = (start + 1) % players.count
-        chosen.currentTime = 0
-        chosen.play()
+        guard let buffer = buffers[name] else { return }
+        let node = nodes[cursor % nodes.count]
+        cursor += 1
+        node.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
+        node.play()
     }
 
-    private func preloadAll() {
+    private func configure() {
+        guard !configured else { return }
+        var format: AVAudioFormat?
         for sound in [GameSound.place, .burst, .collapse] {
             for name in sound.variants {
-                guard let url = Self.url(for: name) else { continue }
-                var players: [AVAudioPlayer] = []
-                for _ in 0..<poolSize {
-                    if let player = try? AVAudioPlayer(contentsOf: url) {
-                        player.prepareToPlay()
-                        players.append(player)
-                    }
-                }
-                pools[name] = players
-                cursor[name] = 0
+                guard let url = Self.url(for: name),
+                      let file = try? AVAudioFile(forReading: url),
+                      let buffer = AVAudioPCMBuffer(
+                          pcmFormat: file.processingFormat,
+                          frameCapacity: AVAudioFrameCount(file.length)
+                      ) else { continue }
+                try? file.read(into: buffer)
+                buffers[name] = buffer
+                format = file.processingFormat
             }
         }
+        guard let format else { return }
+
+        engine.attach(reverb)
+        reverb.loadFactoryPreset(reverbPreset)
+        reverb.wetDryMix = reverbWetDryMix
+        engine.connect(reverb, to: engine.mainMixerNode, format: format)
+
+        for _ in 0..<nodeCount {
+            let node = AVAudioPlayerNode()
+            engine.attach(node)
+            engine.connect(node, to: reverb, format: format)
+            nodes.append(node)
+        }
+        configured = true
     }
 
-    private func activateSessionIfNeeded() {
-        guard !sessionActivated else { return }
-        sessionActivated = true
+    private func startEngineIfNeeded() {
+        guard configured, !engine.isRunning else { return }
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
         try? session.setActive(true)
+        engine.prepare()
+        try? engine.start()
     }
 
     private static func url(for name: String) -> URL? {
