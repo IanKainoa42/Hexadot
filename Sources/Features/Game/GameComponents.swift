@@ -13,11 +13,19 @@ struct PlayerScoreboard: View {
                             .fill(theme.color)
                             .frame(width: 10, height: 10)
                             .shadow(color: theme.color, radius: 4)
-                        Text(theme.name)
-                            .font(.subheadline.weight(.semibold))
-                        Text(seatLabel(player))
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(.secondary)
+                        // Four full capsules overflow an iPhone, so the row had to be
+                        // scrolled to see the last player's score — in a game that is
+                        // entirely about comparing scores. Shed the name and seat label
+                        // as seats are added; the colored dot already identifies each one.
+                        if store.settings.players <= 3 {
+                            Text(theme.name)
+                                .font(.subheadline.weight(.semibold))
+                        }
+                        if store.settings.players <= 2 {
+                            Text(seatLabel(player))
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(.secondary)
+                        }
                         Text(store.displayedScore(player))
                             .font(.subheadline.monospacedDigit().weight(.bold))
                             .accessibilityIdentifier("score-\(player)")

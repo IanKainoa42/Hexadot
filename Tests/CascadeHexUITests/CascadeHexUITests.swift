@@ -19,43 +19,80 @@ final class CascadeHexUITests: XCTestCase {
         XCTAssertEqual(cyanScore.label, "1")
     }
 
+    /// Captures the App Store shot list. Every board comes from `ScreenshotScenario`,
+    /// so the same run produces the same pixels on every machine.
     func testCaptureAppStoreScreenshots() throws {
         #if APPSTORE_SCREENSHOTS
-        let app = XCUIApplication()
-        app.launchArguments.append("-ui-testing")
-        app.launch()
+        // 1. A primed board with a 28-burst chain waiting under the gold hint ring.
+        let primed = launch(seeding: "cascade")
+        attachScreenshot(named: "01-one-tap-flips-the-board", from: primed)
 
-        let newGame = app.buttons["New Game"]
-        XCTAssertTrue(newGame.waitForExistence(timeout: 5))
-        newGame.tap()
-        XCTAssertTrue(app.navigationBars["New Game"].waitForExistence(timeout: 2))
-        Thread.sleep(forTimeInterval: 0.4)
-        attachScreenshot(named: "02-make-every-match-your-own")
+        // 2. The same board mid-cascade. Scenario runs at Calm speed (300ms waves),
+        //    so a short sleep after the tap lands while orbs are still in flight.
+        tapHintedHex(in: primed)
+        Thread.sleep(forTimeInterval: 0.22)
+        attachScreenshot(named: "02-chains-you-can-watch-detonate", from: primed)
+        primed.terminate()
 
-        app.buttons["Start"].tap()
+        // 3. The instant after a 29-burst chain — status line does the bragging.
+        let chain = launch(seeding: "big-chain")
+        attachScreenshot(named: "03-twenty-nine-burst-chain", from: chain)
+        chain.terminate()
 
-        for index in [0, 1, 2, 3, 4, 5] {
-            let hex = app.buttons["hex-\(index)"]
-            XCTAssertTrue(hex.waitForExistence(timeout: 2))
-            hex.tap()
-            Thread.sleep(forTimeInterval: 0.8)
-        }
-        attachScreenshot(named: "01-one-move-changes-everything")
+        // 4. Momentum moves: a frozen hex, a wall, and Catalyst armed.
+        let momentum = launch(seeding: "momentum")
+        attachScreenshot(named: "04-five-ways-to-bend-a-turn", from: momentum)
+        momentum.terminate()
 
-        app.swipeUp()
-        let howToPlay = app.buttons["How to play"]
-        XCTAssertTrue(howToPlay.waitForExistence(timeout: 2))
-        howToPlay.tap()
-        XCTAssertTrue(app.staticTexts["Be the last color with orbs."].waitForExistence(timeout: 2))
-        Thread.sleep(forTimeInterval: 0.3)
-        attachScreenshot(named: "03-simple-rules-deep-strategy")
+        // 5. Brittle terrain — the board itself is falling apart.
+        let brittle = launch(seeding: "brittle")
+        attachScreenshot(named: "05-the-board-breaks-as-you-play", from: brittle)
+        brittle.terminate()
+
+        // 6. Four colours fighting over the large board.
+        let four = launch(seeding: "four-player")
+        attachScreenshot(named: "06-up-to-four-players", from: four)
+        four.terminate()
+
+        // 7. Victory overlay glowing over the winning board.
+        let victory = launch(seeding: "victory")
+        XCTAssertTrue(victory.staticTexts["CYAN WINS"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "07-take-the-whole-board", from: victory)
+        victory.terminate()
         #else
         throw XCTSkip("App Store screenshot capture is opt-in.")
         #endif
     }
 
-    private func attachScreenshot(named name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    #if APPSTORE_SCREENSHOTS
+    private func launch(seeding scenario: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        // Sound and music off: the capture does not need audio, and starting the
+        // engine only adds a way for a headless run to fail.
+        app.launchArguments = [
+            "-ui-testing", "-seed-board", scenario,
+            "-soundEnabled", "0", "-musicEnabled", "0",
+        ]
+        app.launch()
+        // Wait for any hex, not `hex-0` specifically: collapsed cells render no button
+        // at all, and on the brittle board index 0 is one of the voids.
+        let anyHex = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "hex-")).firstMatch
+        XCTAssertTrue(anyHex.waitForExistence(timeout: 10), "board never appeared for \(scenario)")
+        Thread.sleep(forTimeInterval: 0.5)
+        return app
+    }
+
+    /// Taps the hex the in-game hint points at — the one that lights the big chain.
+    /// `refreshHint` picks it with `randomized: false`, so it is the same hex every run.
+    private func tapHintedHex(in app: XCUIApplication) {
+        let hinted = app.buttons.matching(NSPredicate(format: "value == %@", "hinted")).firstMatch
+        XCTAssertTrue(hinted.waitForExistence(timeout: 3), "cascade scenario produced no hint hex")
+        hinted.tap()
+    }
+    #endif
+
+    private func attachScreenshot(named name: String, from app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)

@@ -73,6 +73,13 @@ final class SoundManager {
         guard let buffer = buffers[name] else { return }
         let node = nodes[cursor % nodes.count]
         cursor += 1
+        // A running engine does not guarantee a usable node: an audio-session
+        // interruption or route change can leave a player detached or unwired from
+        // the reverb, and calling play() on one of those aborts the whole process
+        // with 'player started when in a disconnected state'. Skip the effect
+        // instead — a missing click beats a crash mid-cascade.
+        guard node.engine != nil,
+              !engine.outputConnectionPoints(for: node, outputBus: 0).isEmpty else { return }
         node.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
         node.play()
     }

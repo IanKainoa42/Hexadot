@@ -25,6 +25,7 @@ struct HexBoardView: View {
                         .position(layout.centers[index])
                             .accessibilityLabel(accessibilityLabel(for: index))
                             .accessibilityIdentifier("hex-\(index)")
+                            .accessibilityValue(store.hintIndex == index ? "hinted" : "")
                     }
                 }
             }

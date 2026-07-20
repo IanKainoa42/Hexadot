@@ -594,6 +594,48 @@ final class GameStore {
         refreshHint()
     }
 
+#if DEBUG
+    /// Drops a deterministic board straight into the store for screenshot capture.
+    /// Local game, no AI turn kicked off — the board holds still until tapped.
+    func applyScreenshotSeed(_ seed: ScreenshotSeed) {
+        actionTask?.cancel()
+        aiTask?.cancel()
+        timerTask?.cancel()
+        replayTask?.cancel()
+        generation += 1
+        settings = seed.settings
+        coordinates = CascadeEngine.coordinates(radius: settings.boardSize.radius)
+        adjacency = CascadeEngine.adjacency(for: coordinates)
+        cells = seed.cells
+        currentPlayer = seed.currentPlayer
+        moveCharges = seed.moveCharges
+        hasMoved = seed.hasMoved
+        everOwned = seed.everOwned
+        alive = seed.alive
+        // Keep the scenario's seat assignment so the scoreboard reads "Rose AI"
+        // rather than labelling every seat "YOU". Safe because this method never
+        // calls beginTurnAutomation — nothing moves until the player taps.
+        aiSeats = Array(settings.aiSeats.prefix(settings.players))
+        while aiSeats.count < settings.players { aiSeats.append(false) }
+        isGameOver = seed.isGameOver
+        winner = seed.winner
+        status = seed.status
+        selectedMove = seed.selectedMove
+        isBusy = false
+        isOnlineGame = false
+        onlineLocalSeat = nil
+        isOnlineSubmitting = false
+        exploding = []
+        flights = []
+        feedback = [:]
+        timerProgress = 1
+        lastSeed = cells
+        lastMover = seed.currentPlayer
+        lastMoveIndex = nil
+        refreshHint()
+    }
+#endif
+
     func onlineSnapshot() -> OnlineMatchSnapshot {
         OnlineMatchSnapshot(
             version: OnlineMatchSnapshot.currentVersion,

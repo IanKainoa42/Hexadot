@@ -15,14 +15,27 @@ let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
 let sourceRoot = root.appendingPathComponent("fastlane/screenshot_sources")
 let outputRoot = root.appendingPathComponent("fastlane/screenshots/en-US")
 
-let shots = [
-    Shot(source: "iphone-board.png", output: "iPhone65_01_board.png", caption: "One move can change everything", width: 1284, height: 2778, bandHeight: 430),
-    Shot(source: "iphone-settings.png", output: "iPhone65_02_settings.png", caption: "Make every match your own", width: 1284, height: 2778, bandHeight: 430),
-    Shot(source: "iphone-rules.png", output: "iPhone65_03_rules.png", caption: "Simple rules. Deep strategy.", width: 1284, height: 2778, bandHeight: 430),
-    Shot(source: "ipad-board.png", output: "iPadPro13_01_board.png", caption: "One move can change everything", width: 2064, height: 2752, bandHeight: 390),
-    Shot(source: "ipad-settings.png", output: "iPadPro13_02_settings.png", caption: "Make every match your own", width: 2064, height: 2752, bandHeight: 390),
-    Shot(source: "ipad-rules.png", output: "iPadPro13_03_rules.png", caption: "Simple rules. Deep strategy.", width: 2064, height: 2752, bandHeight: 390),
+/// Slug (set by the UI test) paired with the caption that sells it.
+let shotList = [
+    ("01-one-tap-flips-the-board", "One tap flips the board"),
+    ("02-chains-you-can-watch-detonate", "Chains you can watch detonate"),
+    ("03-twenty-nine-burst-chain", "Set off a 29-hex chain"),
+    ("04-five-ways-to-bend-a-turn", "Five ways to bend a turn"),
+    ("05-the-board-breaks-as-you-play", "The board breaks as you play"),
+    ("06-up-to-four-players", "Four colours, one board"),
+    ("07-take-the-whole-board", "Take the whole board"),
 ]
+
+// Each slug already starts with its ordering prefix, which is also what App Store
+// Connect sorts on, so it carries straight into the output name.
+let shots: [Shot] = shotList.flatMap { slug, caption in
+    [
+        Shot(source: "iphone-\(slug).png", output: "iPhone65_\(slug).png",
+             caption: caption, width: 1284, height: 2778, bandHeight: 430),
+        Shot(source: "ipad-\(slug).png", output: "iPadPro13_\(slug).png",
+             caption: caption, width: 2064, height: 2752, bandHeight: 390),
+    ]
+}
 
 try FileManager.default.createDirectory(at: outputRoot, withIntermediateDirectories: true)
 
@@ -61,27 +74,30 @@ for shot in shots {
     let sourcePixels = source.representations.first.map {
         NSSize(width: $0.pixelsWide, height: $0.pixelsHigh)
     } ?? source.size
-    let sourceAspect = sourcePixels.width / sourcePixels.height
-    let targetAspect = CGFloat(shot.width) / CGFloat(shot.height)
-    var crop = NSRect(origin: .zero, size: sourcePixels)
-    if sourceAspect > targetAspect {
-        let cropWidth = sourcePixels.height * targetAspect
-        crop.origin.x = (sourcePixels.width - cropWidth) / 2
-        crop.size.width = cropWidth
-    } else {
-        let cropHeight = sourcePixels.width / targetAspect
-        crop.origin.y = (sourcePixels.height - cropHeight) / 2
-        crop.size.height = cropHeight
-    }
-    source.draw(in: target, from: crop, operation: .sourceOver, fraction: 1)
 
+    // The artwork sits strictly BELOW the caption band rather than full-bleed behind it.
+    // Drawing it behind a translucent band let the simulator clock and status bar show
+    // through the caption, which is what made the previous shots look unfinished.
+    let contentHeight = CGFloat(shot.height - shot.bandHeight)
+    let statusBar = sourcePixels.height * 0.045
+    // Anchor to the top of the app content and let the bottom fall off the frame: the
+    // portrait layout has a lot of empty space under the rules list that nobody needs.
+    let keepHeight = min(sourcePixels.height - statusBar,
+                         sourcePixels.width * contentHeight / CGFloat(shot.width))
+    let crop = NSRect(
+        x: 0,
+        y: sourcePixels.height - statusBar - keepHeight,
+        width: sourcePixels.width,
+        height: keepHeight
+    )
+    let destination = NSRect(x: 0, y: 0, width: CGFloat(shot.width), height: contentHeight)
+    source.draw(in: destination, from: crop, operation: .sourceOver, fraction: 1)
+
+    // Solid band — no bleed-through, no gradient hiding a hard edge that isn't visible
+    // anyway against the app's near-black background.
     let band = NSRect(x: 0, y: shot.height - shot.bandHeight, width: shot.width, height: shot.bandHeight)
-    let gradient = NSGradient(colorsAndLocations:
-        (NSColor(calibratedRed: 0.055, green: 0.058, blue: 0.063, alpha: 0.99), 0),
-        (NSColor(calibratedRed: 0.072, green: 0.076, blue: 0.083, alpha: 0.96), 0.72),
-        (NSColor(calibratedRed: 0.055, green: 0.058, blue: 0.063, alpha: 0), 1)
-    )!
-    gradient.draw(in: band, angle: -90)
+    NSColor(calibratedRed: 0.055, green: 0.058, blue: 0.063, alpha: 1).setFill()
+    band.fill()
 
     let paragraph = NSMutableParagraphStyle()
     paragraph.alignment = .center

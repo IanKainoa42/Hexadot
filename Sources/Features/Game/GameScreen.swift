@@ -116,6 +116,16 @@ struct GameScreen: View {
                 await access.start()
                 guard !didPrepareAccess else { return }
                 didPrepareAccess = true
+#if DEBUG
+                let arguments = ProcessInfo.processInfo.arguments
+                if let flag = arguments.firstIndex(of: "-seed-board"),
+                   arguments.indices.contains(flag + 1),
+                   let scenario = ScreenshotScenario(rawValue: arguments[flag + 1]) {
+                    hasActiveGame = true
+                    store.applyScreenshotSeed(ScreenshotSeedBuilder.build(scenario))
+                    return
+                }
+#endif
                 if ProcessInfo.processInfo.arguments.contains("-show-paywall") {
                     hasActiveGame = true
                     showFullGame()
