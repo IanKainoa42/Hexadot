@@ -14,7 +14,7 @@
 # added to a submission that is already WAITING_FOR_REVIEW.
 #
 # Run it yourself (the auto-mode classifier blocks ASC state-changing writes):
-#   ! bash native/CascadeHex/scripts/attach_iap_to_submission.sh
+#   ! bash scripts/attach_iap_to_submission.sh
 set -euo pipefail
 
 python3 - <<'PY'

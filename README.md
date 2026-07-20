@@ -1,11 +1,10 @@
 # hexadot — native iOS app
 
-hexadot is the native SwiftUI edition of `prototypes/cascade-hex.html`. It contains no WebView and has no runtime web dependency.
+hexadot is the native SwiftUI edition of the `cascade-hex` browser prototype (which lives in the separate [CascadeGame](https://github.com/IanKainoa42/CascadeGame) repo). It contains no WebView and has no runtime web dependency — the Swift engine is a port, not a wrapper, and the two codebases share nothing.
 
 ## Generate and build
 
 ```bash
-cd native/CascadeHex
 xcodegen generate
 DEVELOPER_DIR=/Applications/Xcode-26.6.0.app/Contents/Developer \
   xcodebuild -project CascadeHex.xcodeproj -scheme CascadeHex \
