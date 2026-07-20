@@ -24,7 +24,7 @@ the `.xcodeproj`, for target/build-setting changes.
 export DEVELOPER_DIR=/Applications/Xcode-26.6.0.app/Contents/Developer   # stable, NOT Xcode-beta
 xcodegen generate
 xcodebuild -project CascadeHex.xcodeproj -scheme CascadeHex \
-  -destination 'platform=iOS Simulator,name=iPhone 16 Pro Max' \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.5' \
   -derivedDataPath build/ddsim build
 ```
 
@@ -175,6 +175,25 @@ silently orphans the IAP. Before cancelling, enumerate items
 with backoff. Resolve the version id from `GET /apps/{app}/appStoreVersions`, not from a
 submission's items. `scripts/attach_iap_to_submission.sh` automates the repair; assert the
 submission ends with **2 items** rather than trusting a success message.
+
+**Recovering from a rejection.** Editing a `REJECTED` version's metadata flips it to
+`PREPARE_FOR_SUBMISSION` — it becomes a fresh draft. The rejection's App Review page keeps
+its **Resubmit to App Review** button greyed until the version carries a pending edit; once
+it does, that button works and ASC **reuses the same `reviewSubmission` id** with a new
+`submittedDate` rather than creating one. So: make the fixes, save, then resubmit from that
+page. Don't cancel the submission to "start clean" — that's the item-orphaning trap below.
+Verify with `GET /v1/reviewSubmissions?filter[app]=…` that the submission has **2 items**
+and the IAP reads `WAITING_FOR_REVIEW`, not `REJECTED`.
+
+**Legal links are required in-app, not just in metadata.** 1.0 (6) was rejected under
+Guideline 3.1.2(c) — the *auto-renewable subscription* rule — even though Full Game is a
+non-consumable. Arguing the guideline is not the fix; the app genuinely carried no links.
+`AppLinks.swift` holds the privacy policy and Apple's standard EULA, surfaced in both
+`FullGameView` (the purchase flow, which is where review looks) and `GameSettingsView`.
+The privacy policy is hosted at
+<https://iankainoa42.github.io/hexadot-support/privacy-policy.html> from the **public**
+`IanKainoa42/hexadot-support` repo's `gh-pages` branch — this repo is private, so it can't
+serve Pages itself. A GitHub *gist* is not good enough for the ASC Privacy Policy field.
 
 IAP status "Developer Rejected" in the ASC web UI means *the developer pulled it* (usually via
 a cancelled submission), **not** an Apple rejection — there's no reason and nothing to fix. The
