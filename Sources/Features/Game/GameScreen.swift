@@ -5,7 +5,6 @@ struct GameScreen: View {
     enum PresentedSheet: String, Identifiable {
         case settings
         case fullGame
-        case gameCenter
         var id: String { rawValue }
     }
 
@@ -91,8 +90,6 @@ struct GameScreen: View {
                     )
                 case .fullGame:
                     FullGameView(access: access, onUnlocked: fullGameUnlocked)
-                case .gameCenter:
-                    TurnBasedMatchmakerView(service: gameCenter)
                 }
             }
             .alert("Game Center", isPresented: Binding(
@@ -293,7 +290,7 @@ struct GameScreen: View {
             return
         }
         if gameCenter.canPlayOnline {
-            presentedSheet = .gameCenter
+            gameCenter.presentMatchmaker()
             return
         }
         // Not signed in. Kick off (or retry) authentication. GameKit only presents its
@@ -315,7 +312,7 @@ struct GameScreen: View {
         guard pendingOnline else { return }
         pendingOnline = false
         if gameCenter.canPlayOnline {
-            presentedSheet = .gameCenter
+            gameCenter.presentMatchmaker()
         } else {
             gameCenterMessage = gameCenter.statusMessage
         }

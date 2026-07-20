@@ -15,10 +15,12 @@ final class GameCenterService {
 
     private weak var store: GameStore?
     private let listener = TurnBasedEventListener()
+    private let matchmakerDelegate = TurnBasedMatchmakerDelegate()
     private(set) var isAuthenticating = false
 
     init() {
         listener.service = self
+        matchmakerDelegate.service = self
     }
 
     var canPlayOnline: Bool { isAuthenticated && !isMultiplayerRestricted }
@@ -62,6 +64,24 @@ final class GameCenterService {
                 self.authResolvedToken &+= 1
             }
         }
+    }
+
+    /// Presents Apple's matchmaker **modally**. `GKTurnBasedMatchmakerViewController` serves its
+    /// content from an out-of-process GameKit UI service and only attaches that content when it is
+    /// presented, not when it is embedded as a child view controller — wrapping it in a
+    /// `UIViewControllerRepresentable` inside a SwiftUI `.sheet` renders an empty container.
+    func presentMatchmaker() {
+        let request = GKMatchRequest()
+        request.minPlayers = 2
+        request.maxPlayers = 4
+        let controller = GKTurnBasedMatchmakerViewController(matchRequest: request)
+        controller.turnBasedMatchmakerDelegate = matchmakerDelegate
+        controller.showExistingMatches = true
+        present(controller)
+    }
+
+    fileprivate func dismissMatchmaker(_ controller: GKTurnBasedMatchmakerViewController) {
+        controller.dismiss(animated: true)
     }
 
     func open(_ match: GKTurnBasedMatch) async {
@@ -213,50 +233,29 @@ private enum GameCenterError: LocalizedError {
     }
 }
 
-struct TurnBasedMatchmakerView: UIViewControllerRepresentable {
-    let service: GameCenterService
-    @Environment(\.dismiss) private var dismiss
+/// Retained by `GameCenterService` — `GKTurnBasedMatchmakerViewController` holds its delegate
+/// weakly, and with the matchmaker presented directly there is no SwiftUI coordinator to own it.
+@MainActor
+private final class TurnBasedMatchmakerDelegate: NSObject, @preconcurrency GKTurnBasedMatchmakerViewControllerDelegate {
+    weak var service: GameCenterService?
 
-    func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
-
-    func makeUIViewController(context: Context) -> GKTurnBasedMatchmakerViewController {
-        let request = GKMatchRequest()
-        request.minPlayers = 2
-        request.maxPlayers = 4
-        let controller = GKTurnBasedMatchmakerViewController(matchRequest: request)
-        controller.turnBasedMatchmakerDelegate = context.coordinator
-        controller.showExistingMatches = true
-        return controller
+    func turnBasedMatchmakerViewControllerWasCancelled(_ viewController: GKTurnBasedMatchmakerViewController) {
+        service?.dismissMatchmaker(viewController)
     }
 
-    func updateUIViewController(_ uiViewController: GKTurnBasedMatchmakerViewController, context: Context) {}
+    func turnBasedMatchmakerViewController(
+        _ viewController: GKTurnBasedMatchmakerViewController,
+        didFailWithError error: any Error
+    ) {
+        service?.report(error: error)
+        service?.dismissMatchmaker(viewController)
+    }
 
-    @MainActor
-    final class Coordinator: NSObject, @preconcurrency GKTurnBasedMatchmakerViewControllerDelegate {
-        let parent: TurnBasedMatchmakerView
-
-        init(parent: TurnBasedMatchmakerView) { self.parent = parent }
-
-        func turnBasedMatchmakerViewControllerWasCancelled(_ viewController: GKTurnBasedMatchmakerViewController) {
-            parent.dismiss()
-        }
-
-        func turnBasedMatchmakerViewController(
-            _ viewController: GKTurnBasedMatchmakerViewController,
-            didFailWithError error: any Error
-        ) {
-            parent.service.report(error: error)
-            parent.dismiss()
-        }
-
-        func turnBasedMatchmakerViewController(
-            _ viewController: GKTurnBasedMatchmakerViewController,
-            didFind match: GKTurnBasedMatch
-        ) {
-            Task {
-                await parent.service.open(match)
-                parent.dismiss()
-            }
-        }
+    func turnBasedMatchmakerViewController(
+        _ viewController: GKTurnBasedMatchmakerViewController,
+        didFind match: GKTurnBasedMatch
+    ) {
+        service?.dismissMatchmaker(viewController)
+        Task { [weak service] in await service?.open(match) }
     }
 }
