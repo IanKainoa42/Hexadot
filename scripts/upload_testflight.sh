@@ -64,5 +64,6 @@ xcrun altool --upload-app --type ios \
   --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
 
 echo
-echo "Uploaded build 9. ASC takes several minutes to ingest -- a read-back now"
-echo "will still show build 8. Verify in App Store Connect rather than assuming."
+echo "Uploaded build $(sed -n 's/.*CURRENT_PROJECT_VERSION: "\(.*\)"/\1/p' project.yml)."
+echo "ASC takes several minutes to ingest -- a read-back now still shows the"
+echo "previous build. Verify in App Store Connect rather than assuming."
