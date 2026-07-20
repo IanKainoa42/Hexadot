@@ -5,17 +5,33 @@ import Foundation
 /// chosen at random on every play so repeated bursts in a chain don't sound
 /// mechanically identical.
 enum GameSound {
-    case place      // an orb / momentum move is committed
     case burst      // a hex detonates during a cascade wave
     case collapse   // a hex cracks through and collapses to a void
+    case wash       // the surf swell that builds under a cascade
 
     var variants: [String] {
         switch self {
-        case .place: ["click1", "click2"]
         case .burst: ["burst1", "burst2"]
         case .collapse: ["collapse1", "collapse2"]
+        case .wash: ["wash"]
         }
     }
+}
+
+/// The pitched tone set: A minor pentatonic (A C D E G) from A2 to C5, rendered
+/// from a single A440 bell source by `scripts/render_audio_assets.sh`.
+///
+/// Pentatonic because the six music beds carry no key metadata — a pentatonic
+/// scale has no semitones, so it stays consonant against all of them without
+/// knowing what key any given bed is in.
+enum Tone {
+    static let names = (1...12).map { String(format: "tone%02d", $0) }
+    static let count = names.count
+
+    /// Root of the scale — the note a committed move rings.
+    static let root = 5          // A3
+    /// Cascade waves climb from the root and hold at the top of the scale.
+    static func forWave(depth: Int) -> Int { min(root + depth, count - 1) }
 }
 
 /// AVAudioEngine-backed effects player with a shared reverb tail so bursts
@@ -41,8 +57,12 @@ final class SoundManager {
     private let reverbPreset: AVAudioUnitReverbPreset = .cathedral
     /// 0 = fully dry, 100 = only tail. Higher = wetter / more wash.
     private let reverbWetDryMix: Float = 62
-    /// Concurrent voices; enough headroom for a long burst chain.
-    private let nodeCount = 8
+    /// Concurrent voices. Tones ring for ~2.6s and a deep chain overlaps many of
+    /// them, so this is far larger than the old click-only pool needed.
+    private let nodeCount = 24
+    /// Dedicated voices for the surf wash, kept out of the effect pool so a busy
+    /// chain can never steal them.
+    private let washNodeCount = 3
     // -----------------------------------
 
     var isEnabled: Bool {
@@ -53,7 +73,13 @@ final class SoundManager {
     private let reverb = AVAudioUnitReverb()
     private var buffers: [String: AVAudioPCMBuffer] = [:]
     private var nodes: [AVAudioPlayerNode] = []
-    private var cursor = 0
+    /// When each effect voice is expected to fall silent. Scheduling is driven off
+    /// this rather than completion callbacks so voice picking stays synchronous and
+    /// off the audio thread.
+    private var freeAt: [Date] = []
+    private var washNodes: [AVAudioPlayerNode] = []
+    private var washMixers: [AVAudioMixerNode] = []
+    private var washCursor = 0
     private var configured = false
 
     private init() {
@@ -66,39 +92,85 @@ final class SoundManager {
     }
 
     func play(_ sound: GameSound) {
+        let name = sound.variants.randomElement() ?? sound.variants[0]
+        fire(name)
+    }
+
+    /// Play one degree of the pentatonic scale. Index is clamped, so callers can
+    /// walk a chain upward without bounds-checking every step.
+    func play(tone index: Int) {
+        fire(Tone.names[min(max(index, 0), Tone.count - 1)])
+    }
+
+    /// Trigger one surf swell at `gain` (0...1). Successive calls layer rather than
+    /// restart, so a deepening cascade builds by overlapping waves the way real
+    /// surf does. The source is a single 6.7s arc with under a second of steady
+    /// material, which is why this is a layered one-shot and not a gain-rode loop.
+    func playWash(gain: Float) {
+        guard isEnabled, configured, !washNodes.isEmpty else { return }
+        startEngineIfNeeded()
+        guard engine.isRunning, let buffer = buffers["wash"] else { return }
+        let node = washNodes[washCursor % washNodes.count]
+        let mixer = washMixers[washCursor % washMixers.count]
+        washCursor += 1
+        guard isUsable(node) else { return }
+        mixer.outputVolume = min(max(gain, 0), 1)
+        node.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
+        node.play()
+    }
+
+    private func fire(_ name: String) {
         guard isEnabled, configured else { return }
         startEngineIfNeeded()
-        guard engine.isRunning, !nodes.isEmpty else { return }
-        let name = sound.variants.randomElement() ?? sound.variants[0]
-        guard let buffer = buffers[name] else { return }
-        let node = nodes[cursor % nodes.count]
-        cursor += 1
+        guard engine.isRunning, !nodes.isEmpty, let buffer = buffers[name] else { return }
+
+        // Prefer a voice that has already finished. The old code rotated blindly
+        // and passed .interrupts, so the 9th sound of a fast chain cut off the 1st
+        // mid-clip — that is why hits went missing while the reverb tail carried on.
+        let now = Date()
+        let index = freeAt.firstIndex { $0 <= now }
+            ?? freeAt.indices.min { freeAt[$0] < freeAt[$1] }
+            ?? 0
+        let node = nodes[index]
+
         // A running engine does not guarantee a usable node: an audio-session
         // interruption or route change can leave a player detached or unwired from
         // the reverb, and calling play() on one of those aborts the whole process
         // with 'player started when in a disconnected state'. Skip the effect
-        // instead — a missing click beats a crash mid-cascade.
-        guard node.engine != nil,
-              !engine.outputConnectionPoints(for: node, outputBus: 0).isEmpty else { return }
+        // instead — a missing note beats a crash mid-cascade.
+        guard isUsable(node) else { return }
+
+        let seconds = Double(buffer.frameLength) / buffer.format.sampleRate
+        freeAt[index] = now.addingTimeInterval(seconds)
+        // .interrupts still applies, but only ever to a voice that has finished or
+        // is the oldest still ringing — never to a fresh one with headroom left.
         node.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
         node.play()
+    }
+
+    private func isUsable(_ node: AVAudioPlayerNode) -> Bool {
+        node.engine != nil && !engine.outputConnectionPoints(for: node, outputBus: 0).isEmpty
     }
 
     private func configure() {
         guard !configured else { return }
         var format: AVAudioFormat?
-        for sound in [GameSound.place, .burst, .collapse] {
-            for name in sound.variants {
-                guard let url = Self.url(for: name),
-                      let file = try? AVAudioFile(forReading: url),
-                      let buffer = AVAudioPCMBuffer(
-                          pcmFormat: file.processingFormat,
-                          frameCapacity: AVAudioFrameCount(file.length)
-                      ) else { continue }
-                try? file.read(into: buffer)
-                buffers[name] = buffer
-                format = file.processingFormat
-            }
+        let names = [GameSound.burst, .collapse, .wash].flatMap(\.variants) + Tone.names
+        for name in names {
+            guard let url = Self.url(for: name),
+                  let file = try? AVAudioFile(forReading: url),
+                  let buffer = AVAudioPCMBuffer(
+                      pcmFormat: file.processingFormat,
+                      frameCapacity: AVAudioFrameCount(file.length)
+                  ) else { continue }
+            try? file.read(into: buffer)
+            // Every asset must share one format — the player nodes are wired with a
+            // single one, and scheduling a mismatched buffer onto them is fatal.
+            // scripts/render_audio_assets.sh normalizes this; drop anything that
+            // slipped through rather than trusting it.
+            if let format, file.processingFormat != format { continue }
+            buffers[name] = buffer
+            format = file.processingFormat
         }
         guard let format else { return }
 
@@ -112,6 +184,21 @@ final class SoundManager {
             engine.attach(node)
             engine.connect(node, to: reverb, format: format)
             nodes.append(node)
+            freeAt.append(.distantPast)
+        }
+
+        // Each wash voice gets its own mixer so overlapping swells can be set to
+        // different levels — that per-swell gain is what makes a deepening cascade
+        // build instead of just repeating at one volume.
+        for _ in 0..<washNodeCount {
+            let node = AVAudioPlayerNode()
+            let mixer = AVAudioMixerNode()
+            engine.attach(node)
+            engine.attach(mixer)
+            engine.connect(node, to: mixer, format: format)
+            engine.connect(mixer, to: reverb, format: format)
+            washNodes.append(node)
+            washMixers.append(mixer)
         }
         configured = true
     }

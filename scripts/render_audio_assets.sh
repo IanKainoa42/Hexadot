@@ -1,0 +1,107 @@
+#!/bin/bash
+# Render the bundled game audio in Resources/Sounds/ from the raw Suno exports
+# in AudioSource/suno/raw/. Re-runnable: always regenerates from source, so the
+# shipped assets stay reproducible rather than being mystery binaries.
+#
+#   bash scripts/render_audio_assets.sh
+#
+# Measured properties of the sources (see AudioSource/suno/SOUND_TABLE.md):
+#   tone-source          A4, 440.0Hz dead on concert pitch, near-pure single
+#                        ring (one partial, plus an A2 sub in the long tail)
+#   collapse-source      NOT a tuned note -- a cluster of low partials
+#                        (E1-23c, G1-36c, G#1+16c). Left untuned deliberately:
+#                        there is no single pitch to correct, and as sub-bass
+#                        rumble it reads as weight rather than as a note.
+#   burst-source         one bright droplet transient at t=0
+#   wash                 a single 6.7s surf arc (NOT a loopable bed)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+RAW=AudioSource/suno/raw
+OUT=Resources/Sounds
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+command -v ffmpeg >/dev/null || { echo "ffmpeg required" >&2; exit 1; }
+
+# asetrate reinterprets the sample rate of the DECODED stream, so its base must
+# be the source file's own rate. Hardcoding 44100 against these 48kHz exports
+# detuned every tone by a flat 44100/48000 = -142.6 cents. Derive it per file.
+src_rate() { ffprobe -v error -select_streams a:0 -show_entries stream=sample_rate -of csv=p=0 "$1"; }
+
+# Peak-normalize to a target dBFS and encode to mp3.
+norm_mp3() {  # <in.wav> <out.mp3> <target_dbfs>
+  local peak
+  peak=$(ffmpeg -hide_banner -i "$1" -af volumedetect -f null - 2>&1 \
+         | sed -n 's/.*max_volume: \(-*[0-9.]*\) dB.*/\1/p' | head -1)
+  peak=${peak:-0}
+  local gain
+  gain=$(python3 -c "print(f'{$3 - ($peak):.2f}')")
+  # Force one uniform output format. SoundManager wires its player nodes with a
+  # single AVAudioFormat, so a stray 48kHz asset among 44.1kHz ones would be
+  # scheduled onto a node it does not match.
+  ffmpeg -y -loglevel error -i "$1" -af "volume=${gain}dB" \
+    -ar 44100 -ac 2 -codec:a libmp3lame -q:a 4 "$2"
+}
+
+echo "== tones: A minor pentatonic, A2 -> C5, resampled from A4 source"
+# Source sits on concert A440 exactly, so no tuning correction is applied.
+# Semitone offsets from A4 for A C D E G across 2.5 octaves.
+TONE_SR=$(src_rate "$RAW/tone-source.mp3")
+SEMIS=(-24 -21 -19 -17 -14 -12 -9 -7 -5 -2 0 3)
+NAMES=(A2 C3 D3 E3 G3 A3 C4 D4 E4 G4 A4 C5)
+i=1
+for idx in "${!SEMIS[@]}"; do
+  s=${SEMIS[$idx]}
+  # Resample-based shift: alters pitch and duration together. For a struck bell
+  # that is the natural behaviour (lower = longer ring), so it beats a formant-
+  # preserving stretch here, and ffmpeg has no rubberband in this install.
+  rate=$(python3 -c "print(int($TONE_SR * 2**(($s)/12)))")
+  n=$(printf "tone%02d" "$i")
+  # Trim to 2.6s and fade: these fire many times a second in a chain, and the
+  # engine reverb supplies the tail anyway.
+  ffmpeg -y -loglevel error -i "$RAW/tone-source.mp3" \
+    -af "asetrate=${rate},aresample=44100,atrim=0:2.6,afade=t=out:st=2.1:d=0.5" \
+    "$TMP/$n.wav"
+  norm_mp3 "$TMP/$n.wav" "$OUT/$n.mp3" -6
+  echo "   $n  ${NAMES[$idx]}  (${s}st)"
+  i=$((i+1))
+done
+
+echo "== wash: the full surf arc as a one-shot (silence trimmed off both ends)"
+# 0.95s of sustained material is far too little to loop as a bed without
+# sounding mechanical, so this ships as a one-shot that layers with itself.
+ffmpeg -y -loglevel error -i "$RAW/wash.mp3" \
+  -af "atrim=0.30:5.40,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.15,afade=t=out:st=4.4:d=0.7" \
+  "$TMP/wash.wav"
+norm_mp3 "$TMP/wash.wav" "$OUT/wash.mp3" -9
+
+echo "== burst: the single droplet transient, plus a detuned second variant"
+BURST_SR=$(src_rate "$RAW/burst-source.mp3")
+for v in 1 2; do
+  # Only one usable hit exists in the source, so variant 2 is the same
+  # transient shifted a whole tone to keep repeated chain hits from sounding
+  # mechanically identical.
+  rate=$([ "$v" = 1 ] && echo "$BURST_SR" || python3 -c "print(int($BURST_SR*2**(-2/12)))")
+  ffmpeg -y -loglevel error -i "$RAW/burst-source.mp3" \
+    -af "atrim=0:0.55,asetrate=${rate},aresample=44100,afade=t=out:st=0.35:d=0.2" \
+    "$TMP/burst$v.wav"
+  norm_mp3 "$TMP/burst$v.wav" "$OUT/burst$v.mp3" -8
+done
+
+echo "== collapse: untuned sub swell, two variants"
+COLLAPSE_SR=$(src_rate "$RAW/collapse-source.mp3")
+for v in 1 2; do
+  # No tuning pass: the source is a partial cluster, not a note, so there is no
+  # pitch to correct. Variant 2 is dropped a semitone purely for variety.
+  off=$([ "$v" = 1 ] && echo 0 || echo -1)
+  rate=$(python3 -c "print(int($COLLAPSE_SR*2**(($off)/12)))")
+  ffmpeg -y -loglevel error -i "$RAW/collapse-source.mp3" \
+    -af "asetrate=${rate},aresample=44100,atrim=0:2.4,afade=t=out:st=1.9:d=0.5" \
+    "$TMP/collapse$v.wav"
+  norm_mp3 "$TMP/collapse$v.wav" "$OUT/collapse$v.mp3" -7
+done
+
+echo
+echo "Rendered into $OUT:"
+ls -la "$OUT"

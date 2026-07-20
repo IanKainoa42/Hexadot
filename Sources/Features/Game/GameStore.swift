@@ -51,6 +51,8 @@ final class GameStore {
     private var actionTask: Task<Void, Never>?
     private var aiTask: Task<Void, Never>?
     private var timerTask: Task<Void, Never>?
+    /// Staggered per-cell burst hits for the wave currently detonating.
+    private var burstTask: Task<Void, Never>?
     private var replayTask: Task<Void, Never>?
     private var lastSeed: [CascadeCell]?
     private var lastMover: Int?
@@ -70,6 +72,7 @@ final class GameStore {
 
     func newGame(settings newSettings: GameSettings? = nil) {
         actionTask?.cancel()
+        burstTask?.cancel()
         aiTask?.cancel()
         timerTask?.cancel()
         replayTask?.cancel()
@@ -242,6 +245,7 @@ final class GameStore {
 
     private func perform(move: MomentumMove, at index: Int, mutation: @escaping (inout [CascadeCell]) -> Void) {
         actionTask?.cancel()
+        burstTask?.cancel()
         let token = generation
         actionTask = Task { @MainActor [weak self] in
             guard let self else { return }
@@ -254,7 +258,7 @@ final class GameStore {
             lastMover = currentPlayer
             lastMoveIndex = index
             hapticTrigger += 1
-            SoundManager.shared.play(.place)
+            SoundManager.shared.play(tone: Tone.root)
             let result = await animateResolution(token: token, slowMotion: false)
             guard !Task.isCancelled, generation == token else { return }
             isBusy = false
@@ -278,7 +282,34 @@ final class GameStore {
             guardCount += 1
             result.chain += wave.count
             exploding = Set(wave)
-            if soundOn { SoundManager.shared.play(.burst) }
+            if soundOn {
+                // Wave depth walks up the pentatonic scale, so a long chain rings as
+                // an ascending run and chain length becomes audible.
+                SoundManager.shared.play(tone: Tone.forWave(depth: guardCount - 1))
+                // The surf swell builds with cumulative chain size. Overlapping
+                // one-shots at rising gain is what makes a big cascade sound big.
+                if wave.count > 1 || guardCount > 1 {
+                    let build = min(Double(result.chain) / 24, 1)
+                    SoundManager.shared.playWash(gain: Float(0.25 + 0.75 * build))
+                }
+                // One burst per detonating cell, not one per wave — a 12-cell wave
+                // used to make exactly one sound, which is what swallowed the middle
+                // of every cascade. Staggered so they read as many hits rather than
+                // stacking into a single transient, and capped so a huge wave does
+                // not turn to mud or exhaust the voice pool.
+                burstTask?.cancel()
+                let hits = min(wave.count, 5)
+                if hits > 1 {
+                    burstTask = Task { @MainActor in
+                        for _ in 1..<hits {
+                            try? await Task.sleep(for: .milliseconds(38))
+                            guard !Task.isCancelled, self.generation == token else { return }
+                            SoundManager.shared.play(.burst)
+                        }
+                    }
+                }
+                SoundManager.shared.play(.burst)
+            }
             await pause(milliseconds: Int(base * 0.5))
 
             let newFlights = wave.flatMap { source -> [OrbFlight] in
@@ -561,6 +592,7 @@ final class GameStore {
 
     func applyOnline(snapshot: OnlineMatchSnapshot, localSeat: Int) {
         actionTask?.cancel()
+        burstTask?.cancel()
         aiTask?.cancel()
         timerTask?.cancel()
         replayTask?.cancel()
@@ -599,6 +631,7 @@ final class GameStore {
     /// Local game, no AI turn kicked off — the board holds still until tapped.
     func applyScreenshotSeed(_ seed: ScreenshotSeed) {
         actionTask?.cancel()
+        burstTask?.cancel()
         aiTask?.cancel()
         timerTask?.cancel()
         replayTask?.cancel()
