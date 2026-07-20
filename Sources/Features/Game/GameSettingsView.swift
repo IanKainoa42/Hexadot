@@ -81,6 +81,11 @@ struct GameSettingsView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+
+                Section("About") {
+                    Link("Terms of Use (EULA)", destination: AppLinks.termsOfUse)
+                    Link("Privacy Policy", destination: AppLinks.privacyPolicy)
+                }
             }
             .navigationTitle("New Game")
             .navigationBarTitleDisplayMode(.inline)

@@ -26,6 +26,7 @@
 		6F229C230DB9DE21875006D0 /* GameCenterService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CFDBFA5FC7AC5C4A8EE0E96 /* GameCenterService.swift */; };
 		75ABC0EC20F0895322D0CC1A /* CascadeHexApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73D02B0273B645D20FB0CBF5 /* CascadeHexApp.swift */; };
 		787B529CA35A85B82441A9E0 /* drift1.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = C8C855B16F9EC07CA1AC2D52 /* drift1.mp3 */; };
+		78C454309CE67B7232E5D070 /* AppLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BF058C3419F76EE7668001B /* AppLinks.swift */; };
 		7F1A7D1C19C9CB13AA816447 /* garden2.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 4DC7A0D3E018A83ADE1E8B06 /* garden2.mp3 */; };
 		81631D3D4D91BB102F3E4C90 /* tone06.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 9B816796C788AC4890F677DC /* tone06.mp3 */; };
 		817BDF1A8F6F76A9240BCACF /* GameSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D6BD0EF2D3E016FB66F5023 /* GameSettingsView.swift */; };
@@ -79,6 +80,7 @@
 		15CCD42CB3A37F1BA8BAAAE3 /* CascadeEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CascadeEngine.swift; sourceTree = "<group>"; };
 		1B41257B80BB074CE589AE58 /* GameAccessStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameAccessStore.swift; sourceTree = "<group>"; };
 		1BD21AC07E8EB371264EBFD1 /* tone12.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone12.mp3; sourceTree = "<group>"; };
+		1BF058C3419F76EE7668001B /* AppLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLinks.swift; sourceTree = "<group>"; };
 		28288FAA699DB42D50DB84A5 /* GameComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameComponents.swift; sourceTree = "<group>"; };
 		2EEDED8C10523E9AD3FF6E2C /* GameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameStore.swift; sourceTree = "<group>"; };
 		334C785BABE4645F0B779937 /* tone02.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone02.mp3; sourceTree = "<group>"; };
@@ -214,6 +216,7 @@
 		99119D146FEFBF262ABE6F78 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				1BF058C3419F76EE7668001B /* AppLinks.swift */,
 				9A2EF32ABD667D7FC5E283D9 /* AppTheme.swift */,
 				73D02B0273B645D20FB0CBF5 /* CascadeHexApp.swift */,
 				BB8E52C4361E475F69BB69CC /* MusicManager.swift */,
@@ -434,6 +437,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				78C454309CE67B7232E5D070 /* AppLinks.swift in Sources */,
 				B5F7464E6458C86BCDA61A25 /* AppTheme.swift in Sources */,
 				C2379A20700DA2A793D11907 /* CascadeEngine.swift in Sources */,
 				75ABC0EC20F0895322D0CC1A /* CascadeHexApp.swift in Sources */,
@@ -570,7 +574,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = WC46K49VFA;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -671,7 +675,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = WC46K49VFA;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

@@ -68,6 +68,20 @@ struct FullGameView: View {
                             .foregroundStyle(PlayerTheme.all[1].color)
                             .multilineTextAlignment(.center)
                     }
+
+                    VStack(spacing: 10) {
+                        Text("Full Game is a one-time purchase of \(access.priceText). It is not a subscription — nothing renews and nothing is billed again.")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.muted)
+                            .multilineTextAlignment(.center)
+
+                        HStack(spacing: 18) {
+                            Link("Terms of Use (EULA)", destination: AppLinks.termsOfUse)
+                            Link("Privacy Policy", destination: AppLinks.privacyPolicy)
+                        }
+                        .font(.caption.weight(.semibold))
+                    }
+                    .padding(.top, 4)
                 }
                 .padding(24)
             }
