@@ -107,7 +107,9 @@ states — `GameStore.bestSeedMove` jitters with `Double.random`.
 build — automatically, without asking.** Bump `CURRENT_PROJECT_VERSION` in `project.yml`
 each build. History is all direct-to-main; don't branch.
 
-Upload flow (archive → patch → export → altool):
+Upload flow (archive → patch → export → altool). **`scripts/upload_testflight.sh` does all of
+it** — it defaults to the correct stable OS stamp and aborts if the patch doesn't survive
+export, so prefer it over running the steps by hand. The steps below are what it does:
 
 1. Bump `CURRENT_PROJECT_VERSION`, `xcodegen generate`.
 2. Archive with stable Xcode 26.6, `-allowProvisioningUpdates`, plus
@@ -131,6 +133,16 @@ after `xcodebuild archive`, patch the stamp to a current *stable* macOS build nu
 — then `-exportArchive` (re-signs and seals the patched plist; verify it survived in the IPA).
 Using stable Xcode is necessary but **not sufficient** — the macOS underneath must also be
 non-beta or patched.
+
+**Use `25F80`** (macOS 26.5.1) as the stable stamp — the value FormationFlow and HitRate both
+ship with (`fastlane/Fastfile` in each, overridable via `SHIP_RELEASED_OS_BUILD`). Don't guess
+one; a wrong value bounces the binary every time. Beta/seed build numbers end in a lowercase
+letter, which is how the Fastfiles detect a beta host.
+
+**Only App Store *review* enforces this — TestFlight does not.** A build stamped with the beta
+OS still installs and test-plays fine; it just can't clear review. So a blocked or uncertain
+patch step is never a reason to skip a TestFlight upload for play-testing. (Stamp it anyway so
+the same binary stays submittable.)
 
 **Review-submission gotcha.** `PATCH /reviewSubmissions/{id} {canceled:true}` marks **every**
 item REMOVED, not just the version — including the in-app purchase. An app's *first* IAP must

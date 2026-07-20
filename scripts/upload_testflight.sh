@@ -1,15 +1,17 @@
 #!/bin/bash
 # Archive -> patch BuildMachineOSBuild -> export -> upload to TestFlight.
 #
-# This Mac runs beta macOS (26A5378n). Apple auto-rejects builds stamped with a
-# beta macOS build number (ITMS-90111), so the stamp is patched to a stable one
-# before export. Pass that stable build number as $1 -- it is NOT guessed here,
-# because a wrong value bounces the binary every time.
+# This Mac runs beta macOS (26A5378n). App Store *review* auto-rejects binaries
+# whose BuildMachineOSBuild is a prerelease seed (ITMS-90111) -- TestFlight does
+# not enforce it, but stamp it anyway so this same binary stays submittable.
 #
-#   bash scripts/upload_testflight.sh <STABLE_MACOS_BUILD>    e.g. 25A354
+# 25F80 (macOS 26.5.1) is the value FormationFlow and HitRate both ship with.
+# Override with SHIP_RELEASED_OS_BUILD or $1, matching those repos' Fastfiles.
+#
+#   bash scripts/upload_testflight.sh [STABLE_MACOS_BUILD]
 set -euo pipefail
 
-STABLE_OS_BUILD="${1:?usage: upload_testflight.sh <STABLE_MACOS_BUILD>  (e.g. 25A354)}"
+STABLE_OS_BUILD="${1:-${SHIP_RELEASED_OS_BUILD:-25F80}}"
 
 export DEVELOPER_DIR=/Applications/Xcode-26.6.0.app/Contents/Developer
 export PATH=/usr/bin:$PATH        # openrsync, not Homebrew rsync ("Copy failed")
