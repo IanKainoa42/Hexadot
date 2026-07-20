@@ -78,7 +78,6 @@ final class SoundManager {
     /// off the audio thread.
     private var freeAt: [Date] = []
     private var washNodes: [AVAudioPlayerNode] = []
-    private var washMixers: [AVAudioMixerNode] = []
     private var washCursor = 0
     private var configured = false
 
@@ -111,10 +110,9 @@ final class SoundManager {
         startEngineIfNeeded()
         guard engine.isRunning, let buffer = buffers["wash"] else { return }
         let node = washNodes[washCursor % washNodes.count]
-        let mixer = washMixers[washCursor % washMixers.count]
         washCursor += 1
         guard isUsable(node) else { return }
-        mixer.outputVolume = min(max(gain, 0), 1)
+        node.volume = min(max(gain, 0), 1)
         node.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
         node.play()
     }
@@ -187,18 +185,14 @@ final class SoundManager {
             freeAt.append(.distantPast)
         }
 
-        // Each wash voice gets its own mixer so overlapping swells can be set to
-        // different levels — that per-swell gain is what makes a deepening cascade
-        // build instead of just repeating at one volume.
+        // Per-swell gain rides AVAudioPlayerNode's own volume — no extra mixer per
+        // voice. That gain is what makes a deepening cascade build rather than just
+        // repeating at one level.
         for _ in 0..<washNodeCount {
             let node = AVAudioPlayerNode()
-            let mixer = AVAudioMixerNode()
             engine.attach(node)
-            engine.attach(mixer)
-            engine.connect(node, to: mixer, format: format)
-            engine.connect(mixer, to: reverb, format: format)
+            engine.connect(node, to: reverb, format: format)
             washNodes.append(node)
-            washMixers.append(mixer)
         }
         configured = true
     }

@@ -63,20 +63,41 @@ xcodebuild -project CascadeHex.xcodeproj -scheme CascadeHex \
 
 ## Audio
 
-Six SFX at `Resources/Sounds/{burst,collapse,click}{1,2}.mp3` (two random-alternating
-variants per event) and six music beds at `Resources/Music/{resolve,drift,garden}{1,2}.mp3`
-(~26MB). `SoundManager` keeps an AVAudioPlayer pool (ring of 4 per clip) so overlapping
-chain bursts all sound; `MusicManager` runs a reshuffling playlist advanced by a `loopTask`
-(deliberately **no** `AVAudioPlayerDelegate` — dodges Swift-6 concurrency). Both use the
-`.ambient` session so the hardware mute switch works. Hooks live in `GameStore`, all gated
-on `!slowMotion` so the game-over replay stays silent.
+`Resources/Sounds/` holds 12 pitched tones (`tone01`–`tone12`, A minor pentatonic A2→C5),
+`burst{1,2}`, `collapse{1,2}` and `wash`; six music beds live at
+`Resources/Music/{resolve,drift,garden}{1,2}.mp3` (~26MB). `SoundManager` runs an
+AVAudioEngine graph — a pool of player nodes into one cathedral reverb — while `MusicManager`
+runs a reshuffling playlist advanced by a `loopTask` (deliberately **no**
+`AVAudioPlayerDelegate` — dodges Swift-6 concurrency). Both use the `.ambient` session so the
+hardware mute switch works. Hooks live in `GameStore`, all gated on `!slowMotion` so the
+game-over replay stays silent.
 
-Two decisions worth preserving:
+**All SFX are generated**, not hand-authored: `scripts/render_audio_assets.sh` renders
+everything in `Resources/Sounds/` from four raw Suno exports in `AudioSource/suno/raw/`
+(spec: `AudioSource/suno/SOUND_TABLE.md`). Re-run it rather than editing the mp3s by hand.
+The twelve tones are one A440 bell source resampled to each scale degree.
 
-1. Clips are bundled as a **folder reference** (pbxproj `lastKnownFileType = folder`) so they
-   keep the `Sounds/` subdirectory in the bundle. Verify after a build:
-   `find CascadeHex.app -name '*.mp3'`.
-2. Audio prefs live in **UserDefaults, not `GameSettings`**. `GameSettings` is `Codable` and
+Decisions worth preserving:
+
+1. **`testSelfEliminatingFinalCollapseAwardsOtherPlayer` is flaky, and it is not the audio.**
+   It aborts mid-run with SIGABRT inside Swift Concurrency (`swift_task_dealloc_specific`,
+   under `XCTSwiftErrorObservation`) and no useful message. It also crashes **reliably when run
+   alone on a clean tree** (`-only-testing:.../testSelfEliminating...`), so it is a fragile
+   async test, not an app defect — it polls `Task.sleep` in a loop waiting on a cascade.
+   Measured: 6 of 7 recent full-suite runs pass; 5 of 5 in a controlled repeat.
+   Falsified explanations, so nobody re-litigates them: the staggered-burst `Task` (disabling
+   it still crashed), effect-node count (24 voices passes, 12 has both passed and failed), and
+   a stale app instance on the simulator (crashes with the app terminated too).
+   If the suite fails once, re-run before believing it.
+2. **Every asset in `Resources/Sounds/` must share one sample rate and channel count.**
+   The player nodes are wired with a single `AVAudioFormat`; a stray 48kHz file among 44.1kHz
+   ones gets scheduled onto a node it does not match. The render script forces 44100/2 and
+   `configure()` drops any file that still disagrees.
+3. Resources are flattened into the bundle root — `project.yml` declares `- path: Resources`,
+   and xcodegen does not preserve the `Sounds/`/`Music/` subdirectories. `SoundManager.url(for:)`
+   tries the `Sounds` subdirectory first and then falls back to a bare lookup, which is what
+   actually resolves. Don't "fix" the lookup to subdirectory-only without changing `project.yml`.
+4. Audio prefs live in **UserDefaults, not `GameSettings`**. `GameSettings` is `Codable` and
    rides inside `OnlineMatchSnapshot` — adding a field risks breaking decode of existing
    snapshots and would sync a personal preference across the wire.
 
