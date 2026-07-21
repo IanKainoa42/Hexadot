@@ -47,18 +47,12 @@ struct GameSettingsView: View {
                     Picker("Board", selection: $draft.boardSize) {
                         ForEach(BoardSize.allCases) { size in Text(size.title).tag(size) }
                     }
-                    Picker("Capture", selection: $draft.captureMode) {
-                        ForEach(CaptureMode.allCases) { mode in Text(mode.title).tag(mode) }
-                    }
                     Picker("Terrain", selection: $draft.terrain) {
                         ForEach(TerrainMode.allCases) { terrain in Text(terrain.title).tag(terrain) }
                     }
                 }
 
                 Section("Pace") {
-                    Picker("Cascade speed", selection: $draft.speed) {
-                        ForEach(GameSpeed.allCases) { speed in Text(speed.title).tag(speed) }
-                    }
                     if !isOnline {
                         // Online turns can be hours apart, so a countdown that skips your
                         // turn makes no sense — startOnlineMatch forces it off regardless.

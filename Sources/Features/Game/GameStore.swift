@@ -7,7 +7,8 @@ struct OrbFlight: Identifiable, Equatable {
     let destination: Int
     let owner: Int
     let targetFraction: Double
-    var progress = 0.0
+    let startedAt: Date
+    let duration: Double
 }
 
 enum CellFeedback: Equatable {
@@ -343,6 +344,9 @@ final class GameStore {
             }
             await pause(milliseconds: Int(base * 0.5))
 
+            let flightMilliseconds = max(90, Int(base * 0.6))
+            let flightStart = Date()
+            let flightDuration = Double(flightMilliseconds) / 1_000
             let newFlights = wave.flatMap { source -> [OrbFlight] in
                 guard let owner = cells[source].owner else { return [] }
                 return adjacency[source].filter { !cells[$0].isVoid }.map { destination in
@@ -350,19 +354,13 @@ final class GameStore {
                         source: source,
                         destination: destination,
                         owner: owner,
-                        targetFraction: cells[destination].wallTurns > 0 ? 0.6 : 1
+                        targetFraction: cells[destination].wallTurns > 0 ? 0.6 : 1,
+                        startedAt: flightStart,
+                        duration: flightDuration
                     )
                 }
             }
             flights = newFlights
-            let flightMilliseconds = max(90, Int(base * 0.6))
-            withAnimation(.easeInOut(duration: Double(flightMilliseconds) / 1_000)) {
-                flights = flights.map { flight in
-                    var updated = flight
-                    updated.progress = 1
-                    return updated
-                }
-            }
             await pause(milliseconds: flightMilliseconds + 30)
 
             let before = cells

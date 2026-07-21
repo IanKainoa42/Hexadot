@@ -7,8 +7,10 @@ struct HexBoardView: View {
     var body: some View {
         GeometryReader { geometry in
             let layout = HexBoardLayout(coordinates: store.coordinates, size: geometry.size)
-            Canvas { context, size in
-                drawBoard(context: &context, size: size, layout: layout)
+            TimelineView(.animation(paused: store.flights.isEmpty)) { timeline in
+                Canvas { context, size in
+                    drawBoard(context: &context, size: size, layout: layout, now: timeline.date)
+                }
             }
             .accessibilityElement(children: .contain)
             .overlay {
@@ -39,7 +41,7 @@ struct HexBoardView: View {
         .shadow(color: store.isGameOver ? .clear : store.currentTheme.color.opacity(0.25), radius: 24)
     }
 
-    private func drawBoard(context: inout GraphicsContext, size: CGSize, layout: HexBoardLayout) {
+    private func drawBoard(context: inout GraphicsContext, size: CGSize, layout: HexBoardLayout, now: Date) {
         for index in store.cells.indices {
             var cellContext = context
             drawCell(index, context: &cellContext, layout: layout)
@@ -48,10 +50,21 @@ struct HexBoardView: View {
             guard layout.centers.indices.contains(flight.source), layout.centers.indices.contains(flight.destination) else { continue }
             let source = layout.centers[flight.source]
             let target = layout.centers[flight.destination]
-            let progress = flight.progress * flight.targetFraction
+            let elapsed = now.timeIntervalSince(flight.startedAt)
+            let linear = max(0, min(1, flight.duration > 0 ? elapsed / flight.duration : 1))
+            // easeInOut, matching the feel of the old withAnimation curve
+            let eased = linear < 0.5 ? 2 * linear * linear : 1 - pow(-2 * linear + 2, 2) / 2
+            let progress = eased * flight.targetFraction
+            let dx = target.x - source.x
+            let dy = target.y - source.y
+            let length = (dx * dx + dy * dy).squareRoot()
+            // A very slight bow off the straight line — peaks mid-flight, gone at both ends.
+            let bow = length > 0 ? sin(linear * .pi) * layout.radius * 0.12 : 0
+            let perpX = length > 0 ? -dy / length : 0
+            let perpY = length > 0 ? dx / length : 0
             let point = CGPoint(
-                x: source.x + (target.x - source.x) * progress,
-                y: source.y + (target.y - source.y) * progress
+                x: source.x + dx * progress + perpX * bow,
+                y: source.y + dy * progress + perpY * bow
             )
             let color = PlayerTheme.all[flight.owner].color
             let radius = max(3, layout.radius * 0.12)
@@ -77,7 +90,22 @@ struct HexBoardView: View {
         }
 
         if isExploding, let owner = cell.owner {
-            context.addFilter(.shadow(color: PlayerTheme.all[owner].color, radius: layout.radius * 0.35))
+            // Chromatic-split bloom: three colour-fringed glows, nudged apart and blended
+            // additively, read as a holographic flare rather than one flat-colour shadow.
+            let ownerColor = PlayerTheme.all[owner].color
+            let fringes: [(CGPoint, Color)] = [
+                (CGPoint(x: -layout.radius * 0.06, y: 0), Color(red: 1, green: 0.25, blue: 0.4)),
+                (CGPoint(x: layout.radius * 0.06, y: 0), Color(red: 0.3, green: 0.85, blue: 1)),
+                (.zero, ownerColor)
+            ]
+            var burstContext = context
+            burstContext.blendMode = .plusLighter
+            for (offset, fringeColor) in fringes {
+                var fringeContext = burstContext
+                fringeContext.translateBy(x: offset.x, y: offset.y)
+                fringeContext.addFilter(.shadow(color: fringeColor, radius: layout.radius * 0.35))
+                fringeContext.stroke(path, with: .color(fringeColor.opacity(0.55)), lineWidth: max(1, layout.radius * 0.05))
+            }
         }
 
         if cell.wallTurns > 0 {

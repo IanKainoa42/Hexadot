@@ -162,10 +162,10 @@ enum MomentumMove: String, CaseIterable, Identifiable, Codable, Sendable {
 
 struct GameSettings: Equatable, Codable, Sendable {
     var players = 2
-    var boardSize = BoardSize.large
-    var captureMode = CaptureMode.clash
+    var boardSize = BoardSize.small
+    var captureMode = CaptureMode.instant
     var terrain = TerrainMode.normal
-    var speed = GameSpeed.normal
+    var speed = GameSpeed.calm
     var hintsEnabled = false
     var turnMemory = TurnMemory.off
     var aiSeats = [false, true, false, false]
