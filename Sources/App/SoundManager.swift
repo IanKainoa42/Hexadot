@@ -65,6 +65,8 @@ final class SoundManager {
     /// Dedicated voices for the surf wash, kept out of the effect pool so a busy
     /// chain can never steal them.
     private let washNodeCount = 3
+    /// Voices for the touch tick. These bypass the reverb entirely — see `clickNodes`.
+    private let clickNodeCount = 4
     // -----------------------------------
 
     var isEnabled: Bool {
@@ -81,6 +83,12 @@ final class SoundManager {
     private var freeAt: [Date] = []
     private var washNodes: [AVAudioPlayerNode] = []
     private var washCursor = 0
+    /// The tick is wired straight to the main mixer, bypassing the cathedral. A 45ms
+    /// transient sent through a 62%-wet reverb loses most of its directness and lands
+    /// under the 2.6s bell a committed move rings — measured as playing correctly while
+    /// being completely inaudible. Dry is also simply what makes a tick read as touch.
+    private var clickNodes: [AVAudioPlayerNode] = []
+    private var clickCursor = 0
     private var configured = false
 
     private init() {
@@ -94,7 +102,24 @@ final class SoundManager {
 
     func play(_ sound: GameSound) {
         let name = sound.variants.randomElement() ?? sound.variants[0]
+        if case .click = sound {
+            fireClick(name)
+            return
+        }
         fire(name)
+    }
+
+    /// The tick, straight to the mixer with no reverb. Its own pool, so a cascade in
+    /// flight can never steal the voice out from under a tap.
+    private func fireClick(_ name: String) {
+        guard isEnabled, configured, !clickNodes.isEmpty else { return }
+        startEngineIfNeeded()
+        guard engine.isRunning, let buffer = buffers[name] else { return }
+        let node = clickNodes[clickCursor % clickNodes.count]
+        clickCursor += 1
+        guard isUsable(node) else { return }
+        node.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
+        node.play()
     }
 
     /// Play one degree of the pentatonic scale. Index is clamped, so callers can
@@ -168,10 +193,25 @@ final class SoundManager {
             // single one, and scheduling a mismatched buffer onto them is fatal.
             // scripts/render_audio_assets.sh normalizes this; drop anything that
             // slipped through rather than trusting it.
-            if let format, file.processingFormat != format { continue }
+            if let format, file.processingFormat != format {
+                #if DEBUG
+                print("[audio] DROPPED \(name): \(file.processingFormat) != \(format)")
+                #endif
+                continue
+            }
             buffers[name] = buffer
             format = file.processingFormat
         }
+        #if DEBUG
+        let missing = names.filter { buffers[$0] == nil }
+        print("[audio] loaded \(buffers.count)/\(names.count)"
+              + (missing.isEmpty ? "" : " — MISSING \(missing)"))
+        for name in ["click1", "click2", "click3"] {
+            if let b = buffers[name] {
+                print("[audio] \(name): \(b.frameLength) frames @ \(b.format.sampleRate)Hz")
+            }
+        }
+        #endif
         guard let format else { return }
 
         engine.attach(reverb)
@@ -195,6 +235,14 @@ final class SoundManager {
             engine.attach(node)
             engine.connect(node, to: reverb, format: format)
             washNodes.append(node)
+        }
+
+        // Straight to the mixer, deliberately skipping the reverb.
+        for _ in 0..<clickNodeCount {
+            let node = AVAudioPlayerNode()
+            engine.attach(node)
+            engine.connect(node, to: engine.mainMixerNode, format: format)
+            clickNodes.append(node)
         }
         configured = true
     }

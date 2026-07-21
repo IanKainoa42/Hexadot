@@ -303,8 +303,11 @@ final class GameStore {
             exploding = Set(wave)
             if soundOn {
                 // Wave depth walks up the pentatonic scale, so a long chain rings as
-                // an ascending run and chain length becomes audible.
-                SoundManager.shared.play(tone: Tone.forWave(depth: guardCount - 1))
+                // an ascending run and chain length becomes audible. Depth starts at
+                // guardCount, not guardCount - 1: the committed move already rang the
+                // root, and starting the first wave there too fired the identical note
+                // twice within a frame — a flam that also buried the touch tick.
+                SoundManager.shared.play(tone: Tone.forWave(depth: guardCount))
                 // The surf swell builds with cumulative chain size. Overlapping
                 // one-shots at rising gain is what makes a big cascade sound big.
                 if wave.count > 1 || guardCount > 1 {
