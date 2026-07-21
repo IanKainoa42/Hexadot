@@ -37,6 +37,7 @@
 		8AAF8E8D45702FF86C53DF01 /* DailyGameAllowanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C2293CCF56E8A5BCD60C1FC /* DailyGameAllowanceTests.swift */; };
 		9E015F38CB9EED5F24DB6D52 /* tone11.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = D723B0B189828D4F53707AC0 /* tone11.mp3 */; };
 		9E816887523CA4F4C093683B /* GameScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39DC9285BD425C8B0B0934F3 /* GameScreen.swift */; };
+		AD981C1079EB41ABBD73279F /* TurnMemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2031F10187C2963B4F0FC867 /* TurnMemoryTests.swift */; };
 		ADD803E8CCCEAC0A2B548DAB /* tone12.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 1BD21AC07E8EB371264EBFD1 /* tone12.mp3 */; };
 		B28708DDF5443B22F68585EB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BFB0A63E4DFA146923D77A9F /* Assets.xcassets */; };
 		B5F7464E6458C86BCDA61A25 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2EF32ABD667D7FC5E283D9 /* AppTheme.swift */; };
@@ -81,6 +82,7 @@
 		1B41257B80BB074CE589AE58 /* GameAccessStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameAccessStore.swift; sourceTree = "<group>"; };
 		1BD21AC07E8EB371264EBFD1 /* tone12.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone12.mp3; sourceTree = "<group>"; };
 		1BF058C3419F76EE7668001B /* AppLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLinks.swift; sourceTree = "<group>"; };
+		2031F10187C2963B4F0FC867 /* TurnMemoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TurnMemoryTests.swift; sourceTree = "<group>"; };
 		28288FAA699DB42D50DB84A5 /* GameComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameComponents.swift; sourceTree = "<group>"; };
 		2EEDED8C10523E9AD3FF6E2C /* GameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameStore.swift; sourceTree = "<group>"; };
 		334C785BABE4645F0B779937 /* tone02.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone02.mp3; sourceTree = "<group>"; };
@@ -153,6 +155,7 @@
 				5C0E296A5246E0975A411A0A /* CascadeEngineTests.swift */,
 				6C2293CCF56E8A5BCD60C1FC /* DailyGameAllowanceTests.swift */,
 				C87B8010CE1FB90262ECA4C8 /* OnlineMatchSnapshotTests.swift */,
+				2031F10187C2963B4F0FC867 /* TurnMemoryTests.swift */,
 			);
 			name = CascadeHexTests;
 			path = Tests/CascadeHexTests;
@@ -430,6 +433,7 @@
 				D40931884CF97204E3848710 /* CascadeEngineTests.swift in Sources */,
 				8AAF8E8D45702FF86C53DF01 /* DailyGameAllowanceTests.swift in Sources */,
 				301687BB60C290497BC8F2BA /* OnlineMatchSnapshotTests.swift in Sources */,
+				AD981C1079EB41ABBD73279F /* TurnMemoryTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

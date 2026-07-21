@@ -218,6 +218,21 @@ final class GameStore {
         return String(ownsCount(player))
     }
 
+    /// Whether cell `index` must render with no cue at all to how many dots it holds.
+    ///
+    /// Turn Memory used to mask only `displayedScore`, while the board still gave the
+    /// same information away three ways — the pips themselves, the fill opacity
+    /// (which scales with count ÷ critical mass), and the near-critical glow. There
+    /// was nothing left to remember, so the setting read as broken. Opponent cells
+    /// now go flat until the turn passes or the game ends.
+    func isCountHidden(_ index: Int) -> Bool {
+        guard settings.turnMemory != .off, !isGameOver else { return false }
+        guard cells.indices.contains(index) else { return false }
+        let cell = cells[index]
+        guard !cell.isVoid, let owner = cell.owner, cell.count > 0 else { return false }
+        return owner != currentPlayer
+    }
+
     func isNearCritical(_ index: Int) -> Bool {
         guard cells.indices.contains(index), cells[index].count > 0 else { return false }
         return cells[index].count == CascadeEngine.criticalMass(cells: cells, adjacency: adjacency, index: index) - 1

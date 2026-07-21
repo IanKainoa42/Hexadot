@@ -92,14 +92,22 @@ struct HexBoardView: View {
 
         if let owner = cell.owner, cell.count > 0 {
             let ownerColor = PlayerTheme.all[owner].color
-            let mass = CascadeEngine.criticalMass(cells: store.cells, adjacency: store.adjacency, index: index)
-            let fraction = min(1, Double(cell.count) / Double(max(1, mass)))
-            context.fill(path, with: .color(ownerColor.opacity(0.13 + fraction * 0.27)))
-            if store.isNearCritical(index) {
-                context.addFilter(.shadow(color: ownerColor, radius: layout.radius * 0.22))
-                context.stroke(path, with: .color(ownerColor.opacity(0.9)), lineWidth: max(1.5, layout.radius * 0.055))
+            if store.isCountHidden(index) {
+                // Fixed mid opacity, no pips, no critical glow. Masking only the pips
+                // would still leak the count through the fill and the glow, which is
+                // what made Turn Memory pointless. The "?" keeps ownership legible.
+                context.fill(path, with: .color(ownerColor.opacity(0.26)))
+                drawText("?", at: center, color: ownerColor.opacity(0.85), size: layout.radius * 0.52, context: &context)
+            } else {
+                let mass = CascadeEngine.criticalMass(cells: store.cells, adjacency: store.adjacency, index: index)
+                let fraction = min(1, Double(cell.count) / Double(max(1, mass)))
+                context.fill(path, with: .color(ownerColor.opacity(0.13 + fraction * 0.27)))
+                if store.isNearCritical(index) {
+                    context.addFilter(.shadow(color: ownerColor, radius: layout.radius * 0.22))
+                    context.stroke(path, with: .color(ownerColor.opacity(0.9)), lineWidth: max(1.5, layout.radius * 0.055))
+                }
+                drawPips(count: cell.count, center: center, radius: layout.radius, color: ownerColor, context: &context)
             }
-            drawPips(count: cell.count, center: center, radius: layout.radius, color: ownerColor, context: &context)
         }
 
         if cell.cracks > 0 {
