@@ -70,10 +70,17 @@ final class GameCenterService {
     /// content from an out-of-process GameKit UI service and only attaches that content when it is
     /// presented, not when it is embedded as a child view controller — wrapping it in a
     /// `UIViewControllerRepresentable` inside a SwiftUI `.sheet` renders an empty container.
-    func presentMatchmaker() {
+    ///
+    /// `players` is applied as both the minimum and the maximum. The request used to ask
+    /// for 2...4 with no way for the player to say which they wanted, so every match could
+    /// fill to four and a one-on-one game was unreachable. An exact count may take longer
+    /// to auto-match — it cannot settle for fewer — but it gives the seat count the player
+    /// actually chose.
+    func presentMatchmaker(players: Int = 2) {
+        let seats = min(max(players, 2), 4)
         let request = GKMatchRequest()
-        request.minPlayers = 2
-        request.maxPlayers = 4
+        request.minPlayers = seats
+        request.maxPlayers = seats
         let controller = GKTurnBasedMatchmakerViewController(matchRequest: request)
         controller.turnBasedMatchmakerDelegate = matchmakerDelegate
         controller.showExistingMatches = true

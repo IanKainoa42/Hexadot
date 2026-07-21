@@ -3,6 +3,11 @@ import SwiftUI
 struct GameSettingsView: View {
     let store: GameStore
     let isFullGameUnlocked: Bool
+    /// Configures a Game Center match rather than a local one: the seat count picks how
+    /// many humans the matchmaker waits for, so AI seats and Turn Memory are meaningless
+    /// and hidden. Board, capture, and terrain are the rules both sides play by; they ride
+    /// in `OnlineMatchSnapshot`. Speed, hints, and sound stay personal.
+    let isOnline: Bool
     let onStart: (GameSettings) -> Bool
     let onUnlock: () -> Void
     @Environment(\.dismiss) private var dismiss
@@ -13,11 +18,13 @@ struct GameSettingsView: View {
     init(
         store: GameStore,
         isFullGameUnlocked: Bool,
+        isOnline: Bool = false,
         onStart: @escaping (GameSettings) -> Bool,
         onUnlock: @escaping () -> Void
     ) {
         self.store = store
         self.isFullGameUnlocked = isFullGameUnlocked
+        self.isOnline = isOnline
         self.onStart = onStart
         self.onUnlock = onUnlock
         _draft = State(initialValue: store.settings)
@@ -27,10 +34,15 @@ struct GameSettingsView: View {
         NavigationStack {
             Form {
                 Section("Match") {
-                    Picker("Players", selection: $draft.players) {
+                    Picker(isOnline ? "Humans" : "Players", selection: $draft.players) {
                         Text("2").tag(2)
                         Text("3").tag(3)
                         Text("4").tag(4)
+                    }
+                    if isOnline {
+                        Text("The matchmaker waits for exactly this many players.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
                     Picker("Board", selection: $draft.boardSize) {
                         ForEach(BoardSize.allCases) { size in Text(size.title).tag(size) }
@@ -47,8 +59,12 @@ struct GameSettingsView: View {
                     Picker("Cascade speed", selection: $draft.speed) {
                         ForEach(GameSpeed.allCases) { speed in Text(speed.title).tag(speed) }
                     }
-                    Picker("Turn memory", selection: $draft.turnMemory) {
-                        ForEach(TurnMemory.allCases) { memory in Text(memory.title).tag(memory) }
+                    if !isOnline {
+                        // Online turns can be hours apart, so a countdown that skips your
+                        // turn makes no sense — startOnlineMatch forces it off regardless.
+                        Picker("Turn memory", selection: $draft.turnMemory) {
+                            ForEach(TurnMemory.allCases) { memory in Text(memory.title).tag(memory) }
+                        }
                     }
                     Toggle("Show best Seed hint", isOn: $draft.hintsEnabled)
                 }
@@ -58,7 +74,9 @@ struct GameSettingsView: View {
                     Toggle("Music", isOn: $musicEnabled)
                 }
 
-                Section("Seats") {
+                if !isOnline {
+                    // Every online seat is a remote human, so there is nothing to toggle.
+                    Section("Seats") {
                     ForEach(0..<draft.players, id: \.self) { player in
                         if player > 0, !isFullGameUnlocked {
                             Button(action: onUnlock) {
@@ -80,6 +98,7 @@ struct GameSettingsView: View {
                     Text("On means AI. Off means a local human seat.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    }
                 }
 
                 Section("About") {
@@ -87,7 +106,7 @@ struct GameSettingsView: View {
                     Link("Privacy Policy", destination: AppLinks.privacyPolicy)
                 }
             }
-            .navigationTitle("New Game")
+            .navigationTitle(isOnline ? "Online Match" : "New Game")
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: soundEnabled) { _, newValue in
                 SoundManager.shared.isEnabled = newValue
@@ -100,8 +119,8 @@ struct GameSettingsView: View {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Start") {
-                        enforceFreeSeats()
+                    Button(isOnline ? "Find Match" : "Start") {
+                        if !isOnline { enforceFreeSeats() }
                         if onStart(draft) { dismiss() }
                     }
                     .fontWeight(.bold)

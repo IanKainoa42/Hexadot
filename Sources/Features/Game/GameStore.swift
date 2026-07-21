@@ -612,7 +612,15 @@ final class GameStore {
         timerTask?.cancel()
         replayTask?.cancel()
         generation += 1
-        settings = snapshot.settings
+        // Board, capture, and terrain are the rules of the match and must come from the
+        // snapshot. Cascade speed and hints are personal pace preferences that happen to
+        // live in the same Codable struct — adopting them would let whoever moved first
+        // dictate how fast everyone else's board animates. Keep the local values rather
+        // than splitting GameSettings, which would break decode of existing snapshots.
+        var incoming = snapshot.settings
+        incoming.speed = settings.speed
+        incoming.hintsEnabled = settings.hintsEnabled
+        settings = incoming
         coordinates = CascadeEngine.coordinates(radius: settings.boardSize.radius)
         adjacency = CascadeEngine.adjacency(for: coordinates)
         cells = snapshot.cells

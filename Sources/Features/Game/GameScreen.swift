@@ -4,6 +4,7 @@ import UIKit
 struct GameScreen: View {
     enum PresentedSheet: String, Identifiable {
         case settings
+        case onlineSetup
         case fullGame
         var id: String { rawValue }
     }
@@ -19,6 +20,9 @@ struct GameScreen: View {
     @State private var didPrepareAccess = false
     @State private var gameCenterMessage: String?
     @State private var pendingOnline = false
+    /// Seat count chosen in the online setup sheet, held across the async authentication
+    /// hop so the matchmaker still asks for the right number after a sign-in round trip.
+    @State private var pendingOnlinePlayers = 2
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -86,6 +90,14 @@ struct GameScreen: View {
                         store: store,
                         isFullGameUnlocked: access.isUnlocked,
                         onStart: startLocalGame,
+                        onUnlock: showFullGame
+                    )
+                case .onlineSetup:
+                    GameSettingsView(
+                        store: store,
+                        isFullGameUnlocked: access.isUnlocked,
+                        isOnline: true,
+                        onStart: startOnlineSearch,
                         onUnlock: showFullGame
                     )
                 case .fullGame:
@@ -284,13 +296,30 @@ struct GameScreen: View {
         }
     }
 
+    /// Step one of online play: choose the seat count and the rules. Nothing touches
+    /// GameKit until the player confirms, so an unwanted four-player match is no longer
+    /// the only thing on offer.
     private func showOnlinePlay() {
         guard access.isUnlocked else {
             showFullGame()
             return
         }
+        presentedSheet = .onlineSetup
+    }
+
+    /// Step two: the chosen settings become the store's, so the snapshot this device
+    /// writes on the first turn carries them to everyone else. Then authenticate and
+    /// hand off to Apple's matchmaker.
+    private func startOnlineSearch(_ settings: GameSettings) -> Bool {
+        store.settings = settings
+        pendingOnlinePlayers = settings.players
+        presentMatchmakerOrAuthenticate()
+        return true
+    }
+
+    private func presentMatchmakerOrAuthenticate() {
         if gameCenter.canPlayOnline {
-            gameCenter.presentMatchmaker()
+            gameCenter.presentMatchmaker(players: pendingOnlinePlayers)
             return
         }
         // Not signed in. Kick off (or retry) authentication. GameKit only presents its
@@ -312,7 +341,7 @@ struct GameScreen: View {
         guard pendingOnline else { return }
         pendingOnline = false
         if gameCenter.canPlayOnline {
-            gameCenter.presentMatchmaker()
+            gameCenter.presentMatchmaker(players: pendingOnlinePlayers)
         } else {
             gameCenterMessage = gameCenter.statusMessage
         }
