@@ -49,6 +49,14 @@ norm_mp3() {  # <in.wav> <out.mp3> <target_dbfs>
 # and more percussive; larger keeps more of the natural swell.
 TONE_LEAD_MS=6
 COLLAPSE_LEAD_MS=12
+# The wash is a surf swell, but it plays against waves that fire roughly every
+# 230ms, so its 461ms onset and 2.4s peak meant it never began to be audible
+# before the next one interrupted it — the crash landed after the cascade was
+# already over. Speed the whole arc up so it still swells and breaks, just on the
+# timescale a cascade actually runs at, then put the crash near the front.
+# atempo preserves pitch, so it stays surf rather than turning into a hiss.
+WASH_SPEED=2.0
+WASH_LEAD_MS=150
 # ---------------------------------------------
 
 # Slide a sound's transient to the front.
@@ -109,8 +117,9 @@ echo "== wash: the full surf arc as a one-shot (silence trimmed off both ends)"
 # 0.95s of sustained material is far too little to loop as a bed without
 # sounding mechanical, so this ships as a one-shot that layers with itself.
 ffmpeg -y -loglevel error -i "$RAW/wash.mp3" \
-  -af "atrim=0.30:5.40,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.15,afade=t=out:st=4.4:d=0.7" \
-  "$TMP/wash.wav"
+  -af "atrim=0.30:5.40,asetpts=PTS-STARTPTS,atempo=${WASH_SPEED},afade=t=out:st=$(python3 -c "print(f'{4.4/$WASH_SPEED:.2f}')"):d=0.35" \
+  "$TMP/wash.raw.wav"
+align_attack "$TMP/wash.raw.wav" "$TMP/wash.wav" "$WASH_LEAD_MS"
 norm_mp3 "$TMP/wash.wav" "$OUT/wash.mp3" -9
 
 echo "== burst: the single droplet transient, plus a detuned second variant"
@@ -124,6 +133,28 @@ for v in 1 2; do
     -af "atrim=0:0.55,asetrate=${rate},aresample=44100,afade=t=out:st=0.35:d=0.2" \
     "$TMP/burst$v.wav"
   norm_mp3 "$TMP/burst$v.wav" "$OUT/burst$v.mp3" -8
+done
+
+echo "== click: the touch tick, three variants"
+# Fires on every hex you touch, so it has to be short enough not to blur when
+# tapped in quick succession and dry enough to read as a tick rather than a note.
+# Same droplet source as the burst — its transient is already at t=0 — pitched up
+# an octave and cut to a few tens of ms. The high-pass takes the body out so it
+# sits under the pentatonic tone a committed move rings rather than fighting it.
+# Three variants at slightly different pitches so repeated taps do not machine-gun.
+CLICK_SR=$(src_rate "$RAW/burst-source.mp3")
+for v in 1 2 3; do
+  semis=$([ "$v" = 1 ] && echo 12 || { [ "$v" = 2 ] && echo 13 || echo 11; })
+  rate=$(python3 -c "print(int($CLICK_SR * 2**(($semis)/12)))")
+  # apad is load-bearing, not cosmetic. An mp3 frame is 1152 samples (~26ms) and
+  # LAME prepends its own encoder delay, so a bare ~42ms tick encoded to a file
+  # that ffprobe rejects as "Invalid data" and AVAudioFile decodes to nothing —
+  # click2 shipped silent, meaning one tap in three made no sound. Trailing
+  # silence gives the encoder enough frames; the tick still sits at t=0.
+  ffmpeg -y -loglevel error -i "$RAW/burst-source.mp3" \
+    -af "atrim=0:0.09,asetrate=${rate},aresample=44100,highpass=f=700,afade=t=out:st=0.022:d=0.018,apad=whole_dur=0.15" \
+    "$TMP/click$v.wav"
+  norm_mp3 "$TMP/click$v.wav" "$OUT/click$v.mp3" -9
 done
 
 echo "== collapse: untuned sub swell, two variants"

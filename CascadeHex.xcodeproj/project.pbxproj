@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		185416509FB3EE9B40EC069F /* collapse2.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 7ACAFAA29E057F8B56B8DFBC /* collapse2.mp3 */; };
+		1BB0A86556D280DDB518260C /* click2.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 552657E4E8D733F74C6608BF /* click2.mp3 */; };
 		2D82D8064B1D672C88A9E559 /* tone01.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 07ECBDC162B007014345CFAC /* tone01.mp3 */; };
 		301687BB60C290497BC8F2BA /* OnlineMatchSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C87B8010CE1FB90262ECA4C8 /* OnlineMatchSnapshotTests.swift */; };
 		3231D70FFD5CC6128965AF62 /* CascadeHexUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6BF34295B40E029D9AB725E /* CascadeHexUITests.swift */; };
@@ -35,6 +36,7 @@
 		88866210E3F8B8D06C661964 /* GameTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F2FBD744C5F3D062468ECC4 /* GameTypes.swift */; };
 		89A9BCDB1D6E88D1FDC6315A /* OnlineMatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4A575E98D7FCBDAAA0F9754 /* OnlineMatchSnapshot.swift */; };
 		8AAF8E8D45702FF86C53DF01 /* DailyGameAllowanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C2293CCF56E8A5BCD60C1FC /* DailyGameAllowanceTests.swift */; };
+		92D274E2ED538835A37B0737 /* click1.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = F6AD6D6C295F831071CB75C6 /* click1.mp3 */; };
 		9E015F38CB9EED5F24DB6D52 /* tone11.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = D723B0B189828D4F53707AC0 /* tone11.mp3 */; };
 		9E816887523CA4F4C093683B /* GameScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39DC9285BD425C8B0B0934F3 /* GameScreen.swift */; };
 		AD981C1079EB41ABBD73279F /* TurnMemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2031F10187C2963B4F0FC867 /* TurnMemoryTests.swift */; };
@@ -46,6 +48,7 @@
 		BEB88C05A22394673074BB75 /* collapse1.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = AB33C55666A844EBBC36F449 /* collapse1.mp3 */; };
 		BF514AA586597DEAD2C37E7F /* burst2.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = C81C678A40AF2BEFCA4DA114 /* burst2.mp3 */; };
 		C2379A20700DA2A793D11907 /* CascadeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15CCD42CB3A37F1BA8BAAAE3 /* CascadeEngine.swift */; };
+		C359495A2DA635A7891DE698 /* click3.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 091ED730C18178035B4D833E /* click3.mp3 */; };
 		C6A6FE8664B8AEEFF86827D3 /* GameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EEDED8C10523E9AD3FF6E2C /* GameStore.swift */; };
 		D40931884CF97204E3848710 /* CascadeEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0E296A5246E0975A411A0A /* CascadeEngineTests.swift */; };
 		DC58058E6C91ABF92AF21FBE /* MusicManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB8E52C4361E475F69BB69CC /* MusicManager.swift */; };
@@ -77,6 +80,7 @@
 
 /* Begin PBXFileReference section */
 		07ECBDC162B007014345CFAC /* tone01.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone01.mp3; sourceTree = "<group>"; };
+		091ED730C18178035B4D833E /* click3.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = click3.mp3; sourceTree = "<group>"; };
 		0D6BD0EF2D3E016FB66F5023 /* GameSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSettingsView.swift; sourceTree = "<group>"; };
 		0D80421B54979FF63C0EAF48 /* tone09.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone09.mp3; sourceTree = "<group>"; };
 		15CCD42CB3A37F1BA8BAAAE3 /* CascadeEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CascadeEngine.swift; sourceTree = "<group>"; };
@@ -95,6 +99,7 @@
 		450FF6929201E49178679A99 /* CascadeHex.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CascadeHex.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4DC7A0D3E018A83ADE1E8B06 /* garden2.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = garden2.mp3; sourceTree = "<group>"; };
 		4E54E82F591F90FD3041185C /* tone03.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone03.mp3; sourceTree = "<group>"; };
+		552657E4E8D733F74C6608BF /* click2.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = click2.mp3; sourceTree = "<group>"; };
 		5C0E296A5246E0975A411A0A /* CascadeEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CascadeEngineTests.swift; sourceTree = "<group>"; };
 		6291B312BE99B9FD1184E6F5 /* burst1.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = burst1.mp3; sourceTree = "<group>"; };
 		683D64BB274087E1389B46D8 /* tone05.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone05.mp3; sourceTree = "<group>"; };
@@ -127,6 +132,7 @@
 		D723B0B189828D4F53707AC0 /* tone11.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone11.mp3; sourceTree = "<group>"; };
 		E124E0AC2A590E242C6D5415 /* drift2.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = drift2.mp3; sourceTree = "<group>"; };
 		F197CE6CC597EA945226F4B0 /* garden1.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = garden1.mp3; sourceTree = "<group>"; };
+		F6AD6D6C295F831071CB75C6 /* click1.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = click1.mp3; sourceTree = "<group>"; };
 		F7920B0ECCEE3A811EA0F279 /* tone08.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone08.mp3; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -257,6 +263,9 @@
 			children = (
 				6291B312BE99B9FD1184E6F5 /* burst1.mp3 */,
 				C81C678A40AF2BEFCA4DA114 /* burst2.mp3 */,
+				F6AD6D6C295F831071CB75C6 /* click1.mp3 */,
+				552657E4E8D733F74C6608BF /* click2.mp3 */,
+				091ED730C18178035B4D833E /* click3.mp3 */,
 				AB33C55666A844EBBC36F449 /* collapse1.mp3 */,
 				7ACAFAA29E057F8B56B8DFBC /* collapse2.mp3 */,
 				07ECBDC162B007014345CFAC /* tone01.mp3 */,
@@ -402,6 +411,9 @@
 				B28708DDF5443B22F68585EB /* Assets.xcassets in Resources */,
 				5993BBC630C1CEEC7475C275 /* burst1.mp3 in Resources */,
 				BF514AA586597DEAD2C37E7F /* burst2.mp3 in Resources */,
+				92D274E2ED538835A37B0737 /* click1.mp3 in Resources */,
+				1BB0A86556D280DDB518260C /* click2.mp3 in Resources */,
+				C359495A2DA635A7891DE698 /* click3.mp3 in Resources */,
 				BEB88C05A22394673074BB75 /* collapse1.mp3 in Resources */,
 				185416509FB3EE9B40EC069F /* collapse2.mp3 in Resources */,
 				787B529CA35A85B82441A9E0 /* drift1.mp3 in Resources */,

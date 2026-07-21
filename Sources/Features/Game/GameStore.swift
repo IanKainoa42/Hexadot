@@ -131,6 +131,10 @@ final class GameStore {
 
     func tapCell(_ index: Int) {
         guard cells.indices.contains(index), canCurrentDeviceAct else { return }
+        // Every touch ticks, before any rule is evaluated — a tap that turns out to be
+        // illegal still happened, and silence there reads as a dropped input rather than
+        // a refusal. The pentatonic tone a committed move rings layers on top of this.
+        SoundManager.shared.play(.click)
         let move = selectedMove
         let me = currentPlayer
         let cell = cells[index]

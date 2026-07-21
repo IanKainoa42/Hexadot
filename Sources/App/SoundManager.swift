@@ -5,12 +5,14 @@ import Foundation
 /// chosen at random on every play so repeated bursts in a chain don't sound
 /// mechanically identical.
 enum GameSound {
+    case click      // every hex you touch, valid move or not
     case burst      // a hex detonates during a cascade wave
     case collapse   // a hex cracks through and collapses to a void
     case wash       // the surf swell that builds under a cascade
 
     var variants: [String] {
         switch self {
+        case .click: ["click1", "click2", "click3"]
         case .burst: ["burst1", "burst2"]
         case .collapse: ["collapse1", "collapse2"]
         case .wash: ["wash"]
@@ -153,7 +155,7 @@ final class SoundManager {
     private func configure() {
         guard !configured else { return }
         var format: AVAudioFormat?
-        let names = [GameSound.burst, .collapse, .wash].flatMap(\.variants) + Tone.names
+        let names = [GameSound.click, .burst, .collapse, .wash].flatMap(\.variants) + Tone.names
         for name in names {
             guard let url = Self.url(for: name),
                   let file = try? AVAudioFile(forReading: url),
