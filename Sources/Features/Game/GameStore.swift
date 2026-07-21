@@ -310,10 +310,19 @@ final class GameStore {
                 SoundManager.shared.play(tone: Tone.forWave(depth: guardCount))
                 // The surf swell builds with cumulative chain size. Overlapping
                 // one-shots at rising gain is what makes a big cascade sound big.
-                if wave.count > 1 || guardCount > 1 {
-                    let build = min(Double(result.chain) / 24, 1)
-                    SoundManager.shared.playWash(gain: Float(0.25 + 0.75 * build))
-                }
+                // Fires on every wave including a single-cell opener: the old
+                // wave.count > 1 || guardCount > 1 gate meant most bursts got no wash
+                // at all, so it only ever surfaced deep in a long chain and read as
+                // belonging to the collapses happening around it. Present on every
+                // burst, with a ceiling low enough that a long chain does not drown
+                // the tones it is supposed to sit under.
+                let build = min(Double(result.chain) / 24, 1)
+                SoundManager.shared.playWash(gain: Float(0.30 + 0.45 * build))
+                // Two sub kicks land under every wave, ~5ms and ~90ms in. Gain rides
+                // the same build as the wash so a deepening chain hits progressively
+                // harder — the point is to exaggerate the chain reaction, not to mark
+                // each wave identically.
+                SoundManager.shared.playBoom(gain: Float(0.35 + 0.5 * build))
                 // One burst per detonating cell, not one per wave — a 12-cell wave
                 // used to make exactly one sound, which is what swallowed the middle
                 // of every cascade. Staggered so they read as many hits rather than

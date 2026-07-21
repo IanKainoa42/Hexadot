@@ -49,6 +49,7 @@ norm_mp3() {  # <in.wav> <out.mp3> <target_dbfs>
 # and more percussive; larger keeps more of the natural swell.
 TONE_LEAD_MS=6
 COLLAPSE_LEAD_MS=12
+BOOM_LEAD_MS=6
 # The wash is a surf swell, but it plays against waves that fire roughly every
 # 230ms, so its 461ms onset and 2.4s peak meant it never began to be audible
 # before the next one interrupted it — the crash landed after the cascade was
@@ -157,20 +158,54 @@ for v in 1 2 3; do
   norm_mp3 "$TMP/click$v.wav" "$OUT/click$v.mp3" -9
 done
 
-echo "== collapse: untuned sub swell, two variants"
-COLLAPSE_SR=$(src_rate "$RAW/collapse-source.mp3")
+echo "== boom: the sub double-thump under each cascade wave"
+# Source is a Suno export of two sub kicks (measured: peaks at 60ms and 145ms,
+# 85ms apart, then a decaying tail). Aligning the first kick to the front puts
+# the pair at roughly 6ms and 91ms, so one playback lands as boom-boom under a
+# wave. Trimmed short: this fires every wave of a chain and a long sub tail would
+# turn a deep cascade to mud.
+BOOM_SR=$(src_rate "$RAW/boom-source.mp3")
 for v in 1 2; do
-  # No tuning pass: the source is a partial cluster, not a note, so there is no
-  # pitch to correct. Variant 2 is dropped a semitone purely for variety.
+  # Variant 2 down a semitone so consecutive waves are not identical.
   off=$([ "$v" = 1 ] && echo 0 || echo -1)
-  rate=$(python3 -c "print(int($COLLAPSE_SR*2**(($off)/12)))")
-  # The source is a slow swell that peaked 374ms after it was triggered, which
-  # left the collapse sound unanchored from the collapse it was describing.
-  ffmpeg -y -loglevel error -i "$RAW/collapse-source.mp3" \
-    -af "asetrate=${rate},aresample=44100" "$TMP/collapse$v.pitched.wav"
-  align_attack "$TMP/collapse$v.pitched.wav" "$TMP/collapse$v.aligned.wav" "$COLLAPSE_LEAD_MS"
-  ffmpeg -y -loglevel error -i "$TMP/collapse$v.aligned.wav" \
-    -af "atrim=0:2.4,afade=t=out:st=1.9:d=0.5" "$TMP/collapse$v.wav"
+  rate=$(python3 -c "print(int($BOOM_SR * 2**(($off)/12)))")
+  ffmpeg -y -loglevel error -i "$RAW/boom-source.mp3" \
+    -af "asetrate=${rate},aresample=44100" "$TMP/boom$v.pitched.wav"
+  align_attack "$TMP/boom$v.pitched.wav" "$TMP/boom$v.aligned.wav" "$BOOM_LEAD_MS"
+  ffmpeg -y -loglevel error -i "$TMP/boom$v.aligned.wav" \
+    -af "atrim=0:0.62,afade=t=out:st=0.42:d=0.2" "$TMP/boom$v.wav"
+  norm_mp3 "$TMP/boom$v.wav" "$OUT/boom$v.mp3" -7
+done
+
+echo "== collapse: a hex dying, crackle rather than rumble"
+# Was the untuned sub-bass swell from collapse-source. As sub rumble it read as
+# weight, but a hex cracking through and dropping out should crunch, not boom —
+# closer to compacting snow. Snow crackle is physically many tiny independent
+# fractures, so this is built granularly: the droplet transient scattered as a
+# cluster of short bright grains that thin out as the cluster decays.
+#
+# Offsets, gains and pitches are fixed rather than random so re-runs produce a
+# byte-identical asset — same reason nothing else here is left to chance.
+COLLAPSE_SR=$(src_rate "$RAW/burst-source.mp3")
+GRAIN_MS=(0 11 26 38 55 71 90 112 137 166 201 243 291)
+GRAIN_GAIN=(1.00 0.72 0.88 0.55 0.70 0.46 0.58 0.38 0.46 0.30 0.25 0.18 0.12)
+GRAIN_SEMI=(12 15 13 17 14 18 12 19 16 20 17 21 18)
+for v in 1 2; do
+  # Variant 2 rides a semitone up across the whole cluster so repeated collapses
+  # in one cascade do not read as a loop.
+  vshift=$([ "$v" = 1 ] && echo 0 || echo 1)
+  graph="[0:a]atrim=0:0.04,asetpts=PTS-STARTPTS[src];[src]asplit=${#GRAIN_MS[@]}"
+  for g in "${!GRAIN_MS[@]}"; do graph+="[s$g]"; done
+  graph+=";"
+  for g in "${!GRAIN_MS[@]}"; do
+    rate=$(python3 -c "print(int($COLLAPSE_SR * 2**((${GRAIN_SEMI[$g]} + $vshift)/12)))")
+    d=${GRAIN_MS[$g]}
+    graph+="[s$g]asetrate=${rate},aresample=44100,highpass=f=1100,volume=${GRAIN_GAIN[$g]},adelay=${d}|${d}[o$g];"
+  done
+  for g in "${!GRAIN_MS[@]}"; do graph+="[o$g]"; done
+  graph+="amix=inputs=${#GRAIN_MS[@]}:normalize=0[mix]"
+  ffmpeg -y -loglevel error -i "$RAW/burst-source.mp3" \
+    -filter_complex "$graph" -map "[mix]" "$TMP/collapse$v.wav"
   norm_mp3 "$TMP/collapse$v.wav" "$OUT/collapse$v.mp3" -7
 done
 

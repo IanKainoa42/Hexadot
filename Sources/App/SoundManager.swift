@@ -7,6 +7,7 @@ import Foundation
 enum GameSound {
     case click      // every hex you touch, valid move or not
     case burst      // a hex detonates during a cascade wave
+    case boom       // sub double-thump under each wave, exaggerating the chain
     case collapse   // a hex cracks through and collapses to a void
     case wash       // the surf swell that builds under a cascade
 
@@ -14,6 +15,7 @@ enum GameSound {
         switch self {
         case .click: ["click1", "click2", "click3"]
         case .burst: ["burst1", "burst2"]
+        case .boom: ["boom1", "boom2"]
         case .collapse: ["collapse1", "collapse2"]
         case .wash: ["wash"]
         }
@@ -57,8 +59,10 @@ final class SoundManager {
     // ---- Tuning: dial these by ear ----
     /// Reverb space. Cathedral has the longest decay of the factory presets.
     private let reverbPreset: AVAudioUnitReverbPreset = .cathedral
-    /// 0 = fully dry, 100 = only tail. Higher = wetter / more wash.
-    private let reverbWetDryMix: Float = 62
+    /// 0 = fully dry, 100 = only tail. Higher = wetter / more wash. At 62 the
+    /// cathedral swallowed the direct signal — transients read as distant and
+    /// smeared rather than as hits.
+    private let reverbWetDryMix: Float = 20
     /// Concurrent voices. Tones ring for ~2.6s and a deep chain overlaps many of
     /// them, so this is far larger than the old click-only pool needed.
     private let nodeCount = 24
@@ -67,6 +71,9 @@ final class SoundManager {
     private let washNodeCount = 3
     /// Voices for the touch tick. These bypass the reverb entirely — see `clickNodes`.
     private let clickNodeCount = 4
+    /// Voices for the sub boom. Also dry: a long tail on sub-bass turns a deep chain
+    /// to mud, and these fire on every wave.
+    private let boomNodeCount = 4
     // -----------------------------------
 
     var isEnabled: Bool {
@@ -89,6 +96,8 @@ final class SoundManager {
     /// being completely inaudible. Dry is also simply what makes a tick read as touch.
     private var clickNodes: [AVAudioPlayerNode] = []
     private var clickCursor = 0
+    private var boomNodes: [AVAudioPlayerNode] = []
+    private var boomCursor = 0
     private var configured = false
 
     private init() {
@@ -118,6 +127,22 @@ final class SoundManager {
         let node = clickNodes[clickCursor % clickNodes.count]
         clickCursor += 1
         guard isUsable(node) else { return }
+        node.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
+        node.play()
+    }
+
+    /// The sub double-thump under a cascade wave, at `gain` (0...1). Dry and on its own
+    /// pool for the same reasons as the tick: sub-bass through a long reverb turns a
+    /// deep chain to mud, and this fires on every wave.
+    func playBoom(gain: Float) {
+        guard isEnabled, configured, !boomNodes.isEmpty else { return }
+        startEngineIfNeeded()
+        let name = GameSound.boom.variants[boomCursor % GameSound.boom.variants.count]
+        guard engine.isRunning, let buffer = buffers[name] else { return }
+        let node = boomNodes[boomCursor % boomNodes.count]
+        boomCursor += 1
+        guard isUsable(node) else { return }
+        node.volume = min(max(gain, 0), 1)
         node.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
         node.play()
     }
@@ -180,7 +205,7 @@ final class SoundManager {
     private func configure() {
         guard !configured else { return }
         var format: AVAudioFormat?
-        let names = [GameSound.click, .burst, .collapse, .wash].flatMap(\.variants) + Tone.names
+        let names = [GameSound.click, .burst, .boom, .collapse, .wash].flatMap(\.variants) + Tone.names
         for name in names {
             guard let url = Self.url(for: name),
                   let file = try? AVAudioFile(forReading: url),
@@ -243,6 +268,13 @@ final class SoundManager {
             engine.attach(node)
             engine.connect(node, to: engine.mainMixerNode, format: format)
             clickNodes.append(node)
+        }
+
+        for _ in 0..<boomNodeCount {
+            let node = AVAudioPlayerNode()
+            engine.attach(node)
+            engine.connect(node, to: engine.mainMixerNode, format: format)
+            boomNodes.append(node)
         }
         configured = true
     }

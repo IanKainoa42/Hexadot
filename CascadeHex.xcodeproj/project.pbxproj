@@ -13,6 +13,7 @@
 		301687BB60C290497BC8F2BA /* OnlineMatchSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C87B8010CE1FB90262ECA4C8 /* OnlineMatchSnapshotTests.swift */; };
 		3231D70FFD5CC6128965AF62 /* CascadeHexUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6BF34295B40E029D9AB725E /* CascadeHexUITests.swift */; };
 		34B13D88F9FCEC0D70A7D612 /* tone05.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 683D64BB274087E1389B46D8 /* tone05.mp3 */; };
+		3C7540D0EA8B23CDEC34CABB /* boom2.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = A76F6A1A407E7CCF34F9F8A0 /* boom2.mp3 */; };
 		3F3551189ED996E22792ACED /* DailyGameAllowance.swift in Sources */ = {isa = PBXBuildFile; fileRef = D63FAD0B79D7D709F390881C /* DailyGameAllowance.swift */; };
 		4A0C6575235C281ABEDFDFFF /* GameAccessStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B41257B80BB074CE589AE58 /* GameAccessStore.swift */; };
 		52061D4170F99951AA4BC585 /* tone02.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 334C785BABE4645F0B779937 /* tone02.mp3 */; };
@@ -37,6 +38,7 @@
 		89A9BCDB1D6E88D1FDC6315A /* OnlineMatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4A575E98D7FCBDAAA0F9754 /* OnlineMatchSnapshot.swift */; };
 		8AAF8E8D45702FF86C53DF01 /* DailyGameAllowanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C2293CCF56E8A5BCD60C1FC /* DailyGameAllowanceTests.swift */; };
 		92D274E2ED538835A37B0737 /* click1.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = F6AD6D6C295F831071CB75C6 /* click1.mp3 */; };
+		9331C6A38F56EDA89FBE73B5 /* boom1.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 2DF8344D8D1054E52350A2D7 /* boom1.mp3 */; };
 		9E015F38CB9EED5F24DB6D52 /* tone11.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = D723B0B189828D4F53707AC0 /* tone11.mp3 */; };
 		9E816887523CA4F4C093683B /* GameScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39DC9285BD425C8B0B0934F3 /* GameScreen.swift */; };
 		AD981C1079EB41ABBD73279F /* TurnMemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2031F10187C2963B4F0FC867 /* TurnMemoryTests.swift */; };
@@ -90,6 +92,7 @@
 		1BF058C3419F76EE7668001B /* AppLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLinks.swift; sourceTree = "<group>"; };
 		2031F10187C2963B4F0FC867 /* TurnMemoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TurnMemoryTests.swift; sourceTree = "<group>"; };
 		28288FAA699DB42D50DB84A5 /* GameComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameComponents.swift; sourceTree = "<group>"; };
+		2DF8344D8D1054E52350A2D7 /* boom1.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = boom1.mp3; sourceTree = "<group>"; };
 		2EEDED8C10523E9AD3FF6E2C /* GameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameStore.swift; sourceTree = "<group>"; };
 		334C785BABE4645F0B779937 /* tone02.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone02.mp3; sourceTree = "<group>"; };
 		39DC9285BD425C8B0B0934F3 /* GameScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameScreen.swift; sourceTree = "<group>"; };
@@ -116,6 +119,7 @@
 		9B816796C788AC4890F677DC /* tone06.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone06.mp3; sourceTree = "<group>"; };
 		9CFDBFA5FC7AC5C4A8EE0E96 /* GameCenterService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenterService.swift; sourceTree = "<group>"; };
 		9F4521F3409B96E39EB80F1F /* tone10.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone10.mp3; sourceTree = "<group>"; };
+		A76F6A1A407E7CCF34F9F8A0 /* boom2.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = boom2.mp3; sourceTree = "<group>"; };
 		AB00EC48B0952B260E28D7F4 /* ScreenshotScenario.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotScenario.swift; sourceTree = "<group>"; };
 		AB33C55666A844EBBC36F449 /* collapse1.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = collapse1.mp3; sourceTree = "<group>"; };
 		AF2E1CC255167995627F1799 /* resolve2.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = resolve2.mp3; sourceTree = "<group>"; };
@@ -261,6 +265,8 @@
 		EEB8ECCCABF2827784A50126 /* Sounds */ = {
 			isa = PBXGroup;
 			children = (
+				2DF8344D8D1054E52350A2D7 /* boom1.mp3 */,
+				A76F6A1A407E7CCF34F9F8A0 /* boom2.mp3 */,
 				6291B312BE99B9FD1184E6F5 /* burst1.mp3 */,
 				C81C678A40AF2BEFCA4DA114 /* burst2.mp3 */,
 				F6AD6D6C295F831071CB75C6 /* click1.mp3 */,
@@ -409,6 +415,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				B28708DDF5443B22F68585EB /* Assets.xcassets in Resources */,
+				9331C6A38F56EDA89FBE73B5 /* boom1.mp3 in Resources */,
+				3C7540D0EA8B23CDEC34CABB /* boom2.mp3 in Resources */,
 				5993BBC630C1CEEC7475C275 /* burst1.mp3 in Resources */,
 				BF514AA586597DEAD2C37E7F /* burst2.mp3 in Resources */,
 				92D274E2ED538835A37B0737 /* click1.mp3 in Resources */,
