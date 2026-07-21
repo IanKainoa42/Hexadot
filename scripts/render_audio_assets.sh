@@ -86,6 +86,25 @@ PY
     -af "atrim=start=${start},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.003" "$2"
 }
 
+# Make low-frequency content audible on the speakers this game is actually played
+# through. Measured: the raw boom put 100% of its energy under 120Hz and the wash
+# 88%, but a phone speaker reproduces almost nothing below ~400Hz and a laptop
+# little below ~100Hz — both were inaudible while playing perfectly.
+#
+# Saturating the signal generates harmonics of the fundamental, which the ear
+# fuses back into the original pitch (the missing-fundamental effect), so the hit
+# reads as low even on a speaker that cannot move that much air. tanh is applied
+# in place rather than mixing in a pitch-shifted copy: shifting up an octave also
+# halves duration, which would have pulled the boom's second kick out of time.
+# The harmonic layer is high-passed so it adds presence instead of more sub.
+add_harmonics() {  # <in.wav> <out.wav> <drive> <highpass_hz> <harmonic_gain>
+  ffmpeg -y -loglevel error -i "$1" -filter_complex \
+    "[0:a]asplit=2[dry][sat];\
+     [sat]aeval='tanh($3*val(0))':c=same,highpass=f=$4,volume=$5[h];\
+     [dry][h]amix=inputs=2:normalize=0[mix]" \
+    -map "[mix]" "$2"
+}
+
 echo "== tones: A minor pentatonic, A2 -> C5, resampled from A4 source"
 # Source sits on concert A440 exactly, so no tuning correction is applied.
 # Semitone offsets from A4 for A C D E G across 2.5 octaves.
@@ -120,7 +139,10 @@ echo "== wash: the full surf arc as a one-shot (silence trimmed off both ends)"
 ffmpeg -y -loglevel error -i "$RAW/wash.mp3" \
   -af "atrim=0.30:5.40,asetpts=PTS-STARTPTS,atempo=${WASH_SPEED},afade=t=out:st=$(python3 -c "print(f'{4.4/$WASH_SPEED:.2f}')"):d=0.35" \
   "$TMP/wash.raw.wav"
-align_attack "$TMP/wash.raw.wav" "$TMP/wash.wav" "$WASH_LEAD_MS"
+align_attack "$TMP/wash.raw.wav" "$TMP/wash.aligned.wav" "$WASH_LEAD_MS"
+# Gentler than the boom: the surf has real texture above the low crash, it was
+# just buried under a body sitting at 60-120Hz where small speakers do nothing.
+add_harmonics "$TMP/wash.aligned.wav" "$TMP/wash.wav" 3 200 0.7
 norm_mp3 "$TMP/wash.wav" "$OUT/wash.mp3" -9
 
 echo "== burst: the single droplet transient, plus a detuned second variant"
@@ -173,7 +195,34 @@ for v in 1 2; do
     -af "asetrate=${rate},aresample=44100" "$TMP/boom$v.pitched.wav"
   align_attack "$TMP/boom$v.pitched.wav" "$TMP/boom$v.aligned.wav" "$BOOM_LEAD_MS"
   ffmpeg -y -loglevel error -i "$TMP/boom$v.aligned.wav" \
-    -af "atrim=0:0.62,afade=t=out:st=0.42:d=0.2" "$TMP/boom$v.wav"
+    -af "atrim=0:0.62,afade=t=out:st=0.42:d=0.2" "$TMP/boom$v.trimmed.wav"
+  # The audible layer is built rather than extracted. This source is pure sub —
+  # 100% of its energy under 120Hz — and a phone speaker moves almost nothing
+  # below ~400Hz, so it played perfectly and could not be heard. Saturation only
+  # got it to 90% under 120Hz; octave-shifting with atempo compensation dragged
+  # the kicks to 45ms and 280ms, because atempo smears the envelope.
+  #
+  # So: keep the sub underneath for headphones and real speakers, and place two
+  # mid-range knocks at exactly the measured kick times. Timing is explicit
+  # instead of a side effect of DSP, and the knock carries the hit on any device.
+  # The sub sits well under the knock, not over it. Sub-bass carries enormous raw
+  # amplitude for how loud it seems, so at equal levels it sets the peak and the
+  # peak-normalisation below then scales the audible layer down to nothing —
+  # measured 98.9% of energy under 120Hz with the sub leading. Held at 0.3 it adds
+  # weight on headphones while the knock decides what the sound actually is.
+  KNOCK_SR=$(src_rate "$RAW/burst-source.mp3")
+  krate=$(python3 -c "print(int($KNOCK_SR * 2**((-5 + $off)/12)))")
+  ffmpeg -y -loglevel error -i "$RAW/burst-source.mp3" \
+    -af "atrim=0:0.06,asetrate=${krate},aresample=44100,lowpass=f=1800,afade=t=out:st=0.045:d=0.05" \
+    "$TMP/knock$v.wav"
+  ffmpeg -y -loglevel error -i "$TMP/boom$v.trimmed.wav" -i "$TMP/knock$v.wav" -filter_complex \
+    "[0:a]volume=0.30[sub];\
+     [1:a]asplit=2[k1][k2];\
+     [k1]adelay=5|5,volume=1.0[n1];\
+     [k2]adelay=90|90,volume=0.85[n2];\
+     [sub][n1][n2]amix=inputs=3:normalize=0[mix]" \
+    -map "[mix]" "$TMP/boom$v.layered.wav"
+  add_harmonics "$TMP/boom$v.layered.wav" "$TMP/boom$v.wav" 4 160 0.5
   norm_mp3 "$TMP/boom$v.wav" "$OUT/boom$v.mp3" -7
 done
 
