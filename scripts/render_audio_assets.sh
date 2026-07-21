@@ -44,6 +44,39 @@ norm_mp3() {  # <in.wav> <out.mp3> <target_dbfs>
     -ar 44100 -ac 2 -codec:a libmp3lame -q:a 4 "$2"
 }
 
+# ---- Attack alignment: dial these by ear ----
+# Milliseconds of run-up left in front of each sound's peak. Smaller is tighter
+# and more percussive; larger keeps more of the natural swell.
+TONE_LEAD_MS=6
+COLLAPSE_LEAD_MS=12
+# ---------------------------------------------
+
+# Slide a sound's transient to the front.
+#
+# Resampling for pitch stretches the source's attack envelope along with its
+# duration, so the further a tone is pitched down the later its hit lands: the
+# A2 peaked 72ms after being triggered while the C5 peaked at 15ms, all from one
+# 18ms source. A cascade climbing the scale therefore got tighter with every
+# step, and the root tone fired on every dot placement was 40ms late. Bursts
+# never had this because they trim before resampling rather than after.
+#
+# Trims so the peak sits `lead` ms in, with a 3ms fade so the cut cannot click.
+align_attack() {  # <in.wav> <out.wav> <lead_ms>
+  local start
+  start=$(python3 - "$1" "$3" <<'PY'
+import array, subprocess, sys
+path, lead_ms = sys.argv[1], float(sys.argv[2])
+raw = subprocess.run(["ffmpeg", "-v", "quiet", "-i", path, "-ac", "1",
+                      "-ar", "44100", "-f", "s16le", "-"], capture_output=True).stdout
+a = array.array("h"); a.frombytes(raw)
+peak = max(range(len(a)), key=lambda i: abs(a[i])) / 44100 if a else 0.0
+print(f"{max(0.0, peak - lead_ms / 1000):.4f}")
+PY
+)
+  ffmpeg -y -loglevel error -i "$1" \
+    -af "atrim=start=${start},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.003" "$2"
+}
+
 echo "== tones: A minor pentatonic, A2 -> C5, resampled from A4 source"
 # Source sits on concert A440 exactly, so no tuning correction is applied.
 # Semitone offsets from A4 for A C D E G across 2.5 octaves.
@@ -60,9 +93,13 @@ for idx in "${!SEMIS[@]}"; do
   n=$(printf "tone%02d" "$i")
   # Trim to 2.6s and fade: these fire many times a second in a chain, and the
   # engine reverb supplies the tail anyway.
+  # Pitch first, then pull the attack forward, then cut to length — aligning
+  # before the trim keeps the 2.6s duration and tail fade landing where intended.
   ffmpeg -y -loglevel error -i "$RAW/tone-source.mp3" \
-    -af "asetrate=${rate},aresample=44100,atrim=0:2.6,afade=t=out:st=2.1:d=0.5" \
-    "$TMP/$n.wav"
+    -af "asetrate=${rate},aresample=44100" "$TMP/$n.pitched.wav"
+  align_attack "$TMP/$n.pitched.wav" "$TMP/$n.aligned.wav" "$TONE_LEAD_MS"
+  ffmpeg -y -loglevel error -i "$TMP/$n.aligned.wav" \
+    -af "atrim=0:2.6,afade=t=out:st=2.1:d=0.5" "$TMP/$n.wav"
   norm_mp3 "$TMP/$n.wav" "$OUT/$n.mp3" -6
   echo "   $n  ${NAMES[$idx]}  (${s}st)"
   i=$((i+1))
@@ -96,9 +133,13 @@ for v in 1 2; do
   # pitch to correct. Variant 2 is dropped a semitone purely for variety.
   off=$([ "$v" = 1 ] && echo 0 || echo -1)
   rate=$(python3 -c "print(int($COLLAPSE_SR*2**(($off)/12)))")
+  # The source is a slow swell that peaked 374ms after it was triggered, which
+  # left the collapse sound unanchored from the collapse it was describing.
   ffmpeg -y -loglevel error -i "$RAW/collapse-source.mp3" \
-    -af "asetrate=${rate},aresample=44100,atrim=0:2.4,afade=t=out:st=1.9:d=0.5" \
-    "$TMP/collapse$v.wav"
+    -af "asetrate=${rate},aresample=44100" "$TMP/collapse$v.pitched.wav"
+  align_attack "$TMP/collapse$v.pitched.wav" "$TMP/collapse$v.aligned.wav" "$COLLAPSE_LEAD_MS"
+  ffmpeg -y -loglevel error -i "$TMP/collapse$v.aligned.wav" \
+    -af "atrim=0:2.4,afade=t=out:st=1.9:d=0.5" "$TMP/collapse$v.wav"
   norm_mp3 "$TMP/collapse$v.wav" "$OUT/collapse$v.mp3" -7
 done
 
