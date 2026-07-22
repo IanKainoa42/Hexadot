@@ -19,6 +19,11 @@ enum ScreenshotScenario: String, CaseIterable {
     case victory
     /// The instant after a large chain — status line reads "N-burst chain".
     case bigChain = "big-chain"
+    /// Rose has all but wiped Cyan off the board — Cyan holds 2 orbs to Rose's
+    /// 164 — but Cyan has one primed hex that detonates a 119-burst chain and
+    /// flips 56 of 61 hexes, a total-reversal comeback. For the App Store
+    /// preview video: tap the hinted hex and record the swing live.
+    case comeback
     /// Frozen (❄) and walled (▦) hexes on the board, charges partly spent.
     case momentum
     /// Brittle terrain played long enough that the board is full of voids.
@@ -47,6 +52,7 @@ enum ScreenshotSeedBuilder {
         case .cascade: cascadeSeed()
         case .victory: victorySeed()
         case .bigChain: bigChainSeed()
+        case .comeback: comebackSeed()
         case .momentum: momentumSeed()
         case .brittle: brittleSeed()
         case .fourPlayer: fourPlayerSeed()
@@ -83,6 +89,22 @@ enum ScreenshotSeedBuilder {
         var sim = ScenarioSim(settings: fullBoardSettings(), seed: 0x9EF8_79A7)
         sim.run(maxTurns: 400) { (18...50).contains($0.lastChain) }
         return sim.seed(status: sim.lastStatus)
+    }
+
+    private static func comebackSeed() -> ScreenshotSeed {
+        var settings = fullBoardSettings()
+        settings.speed = .calm          // 300ms waves — the whole reversal is watchable
+        settings.hintsEnabled = true    // gold dashed ring marks the comeback hex
+        // Verified: stops at turn 166 with Cyan down to 2 orbs against Rose's 164 —
+        // practically eliminated — and a 119-burst chain waiting that flips 56 of the
+        // board's 61 hexes, ending 167-0 in Cyan's favor. Found by scanning ~1500
+        // seeds for "current player down at least 2x and holds a chain >= 14"; this
+        // was the most extreme reversal in that batch.
+        var sim = ScenarioSim(settings: settings, seed: 1150 &* 0x9E3779B97F4A7C15)
+        sim.run(maxTurns: 220) { s in
+            s.current == 0 && s.bestChain(for: 0) >= 14 && s.orbs(of: 1) >= s.orbs(of: 0) * 2 && s.orbs(of: 1) >= 18
+        }
+        return sim.seed(status: "Cyan to move.")
     }
 
     private static func momentumSeed() -> ScreenshotSeed {
