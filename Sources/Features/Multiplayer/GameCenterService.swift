@@ -9,6 +9,10 @@ final class GameCenterService {
     private(set) var isMultiplayerRestricted = false
     private(set) var activeMatch: GKTurnBasedMatch?
     private(set) var statusMessage = "Sign in to Game Center to play online."
+    private(set) var matches: [OnlineMatchSummary] = []
+    private(set) var isLoadingMatches = false
+    private(set) var matchListError: String?
+    private(set) var chatMessagesByMatchID: [String: [OnlineChatMessage]] = [:]
     /// Bumped every time an authentication attempt finishes (success or failure) so the
     /// UI can react to the *result* instead of reading a stale status synchronously.
     private(set) var authResolvedToken = 0
@@ -17,10 +21,20 @@ final class GameCenterService {
     private let listener = TurnBasedEventListener()
     private let matchmakerDelegate = TurnBasedMatchmakerDelegate()
     private(set) var isAuthenticating = false
+    private var loadedMatches: [String: GKTurnBasedMatch] = [:]
+    private var recentPlayerActivity: [String: Date] = [:]
+
+    private static let chatDefaultsPrefix = "hexadot.online-chat."
+    private static let activeNowInterval: TimeInterval = 120
 
     init() {
         listener.service = self
         matchmakerDelegate.service = self
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-preview-multiplayer-hub") {
+            configurePreviewState()
+        }
+#endif
     }
 
     var canPlayOnline: Bool { isAuthenticated && !isMultiplayerRestricted }
@@ -56,6 +70,7 @@ final class GameCenterService {
                     self.statusMessage = self.isMultiplayerRestricted
                         ? "Multiplayer is restricted for this Game Center account."
                         : "Game Center ready."
+                    await self.refreshMatches()
                 } else {
                     // Prefer a plain-language, actionable prompt over the raw GameKit error
                     // ("…local player has not been authenticated"), which reads as a dead end.
@@ -83,7 +98,9 @@ final class GameCenterService {
         request.maxPlayers = seats
         let controller = GKTurnBasedMatchmakerViewController(matchRequest: request)
         controller.turnBasedMatchmakerDelegate = matchmakerDelegate
-        controller.showExistingMatches = true
+        // My Games is now the single place to resume, chat, resign, and remove games.
+        // Keep Apple's sheet focused on finding the exact new match the player requested.
+        controller.showExistingMatches = false
         present(controller)
     }
 
@@ -114,6 +131,8 @@ final class GameCenterService {
                 }
             }
             updateStatus(for: match, localSeat: localSeat)
+            noteRecentActivity(in: match)
+            await refreshMatches()
         } catch {
             statusMessage = error.localizedDescription
             store?.onlineSubmissionDidFinish(message: error.localizedDescription)
@@ -124,6 +143,105 @@ final class GameCenterService {
         activeMatch = nil
         statusMessage = "Game Center ready."
         store?.leaveOnlineMatch()
+    }
+
+    func open(matchID: String) async {
+        do {
+            let match = try await match(for: matchID)
+            await open(match)
+        } catch {
+            statusMessage = error.localizedDescription
+            matchListError = error.localizedDescription
+        }
+    }
+
+    func refreshMatches() async {
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-preview-multiplayer-hub") { return }
+#endif
+        guard canPlayOnline else {
+            matches = []
+            return
+        }
+        isLoadingMatches = true
+        matchListError = nil
+        defer { isLoadingMatches = false }
+        do {
+            let loaded = try await loadMatches()
+            loadedMatches = Dictionary(uniqueKeysWithValues: loaded.map { ($0.matchID, $0) })
+            matches = loaded.compactMap(makeSummary).sorted(by: matchSort)
+        } catch {
+            matchListError = error.localizedDescription
+        }
+    }
+
+    func summary(for matchID: String) -> OnlineMatchSummary? {
+        matches.first { $0.id == matchID }
+    }
+
+    func chatMessages(for matchID: String) -> [OnlineChatMessage] {
+        if let cached = chatMessagesByMatchID[matchID] { return cached }
+        let key = Self.chatDefaultsPrefix + matchID
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let messages = try? JSONDecoder().decode([OnlineChatMessage].self, from: data) else {
+            return []
+        }
+        return messages
+    }
+
+    func sendChatMessage(_ text: String, in matchID: String) async throws {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let match = try await match(for: matchID)
+        let localID = GKLocalPlayer.local.gamePlayerID
+        let message = OnlineChatMessage(
+            id: UUID(),
+            matchID: matchID,
+            senderID: localID,
+            senderName: GKLocalPlayer.local.displayName,
+            body: String(trimmed.prefix(500)),
+            sentAt: Date()
+        )
+        appendChatMessage(message)
+
+        let recipients = match.participants.filter {
+            $0.player?.gamePlayerID != localID && $0.status != .done && $0.status != .declined
+        }
+        guard !recipients.isEmpty else { return }
+        let payload = OnlineExchangePayload(kind: .chat, message: message)
+        let data = try JSONEncoder().encode(payload)
+        try await sendExchange(data: data, to: recipients, in: match)
+    }
+
+    func resign(matchID: String) async throws {
+        let match = try await match(for: matchID)
+        let data = try await loadData(for: match) ?? Data()
+        let localID = GKLocalPlayer.local.gamePlayerID
+        if match.currentParticipant?.player?.gamePlayerID == localID {
+            try await resolveCompletedExchanges(in: match, matchData: data)
+            let next = match.participants.filter {
+                $0.player?.gamePlayerID != localID && $0.status != .done && $0.status != .declined
+            }
+            try await quitInTurn(match, nextParticipants: next, matchData: data)
+        } else {
+            try await quitOutOfTurn(match)
+        }
+        if activeMatch?.matchID == matchID { leaveMatch() }
+        await refreshMatches()
+    }
+
+    func remove(matchID: String) async throws {
+        let match = try await match(for: matchID)
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            match.remove { error in
+                if let error { continuation.resume(throwing: error) }
+                else { continuation.resume(returning: ()) }
+            }
+        }
+        loadedMatches[matchID] = nil
+        matches.removeAll { $0.id == matchID }
+        chatMessagesByMatchID[matchID] = nil
+        UserDefaults.standard.removeObject(forKey: Self.chatDefaultsPrefix + matchID)
     }
 
     func report(error: any Error) {
@@ -137,6 +255,7 @@ final class GameCenterService {
         }
         do {
             let data = try encode(snapshot)
+            try await resolveCompletedExchanges(in: match, matchData: data)
             if didEnd {
                 for (index, participant) in match.participants.enumerated() {
                     participant.matchOutcome = index == snapshot.winner ? .won : .lost
@@ -153,6 +272,7 @@ final class GameCenterService {
                 statusMessage = "Turn sent. Waiting for the next player."
             }
             store?.onlineSubmissionDidFinish(message: statusMessage)
+            await refreshMatches()
         } catch {
             statusMessage = error.localizedDescription
             store?.onlineSubmissionDidFinish(message: error.localizedDescription)
@@ -200,6 +320,229 @@ final class GameCenterService {
         }
     }
 
+    private func loadMatches() async throws -> [GKTurnBasedMatch] {
+        let box: UncheckedSendableBox<[GKTurnBasedMatch]> = try await withCheckedThrowingContinuation { continuation in
+            GKTurnBasedMatch.loadMatches { matches, error in
+                if let error { continuation.resume(throwing: error) }
+                else { continuation.resume(returning: UncheckedSendableBox(value: matches ?? [])) }
+            }
+        }
+        return box.value
+    }
+
+    private func match(for id: String) async throws -> GKTurnBasedMatch {
+        if let match = loadedMatches[id] { return match }
+        let box: UncheckedSendableBox<GKTurnBasedMatch> = try await withCheckedThrowingContinuation { continuation in
+            GKTurnBasedMatch.load(withID: id) { match, error in
+                if let error { continuation.resume(throwing: error) }
+                else if let match { continuation.resume(returning: UncheckedSendableBox(value: match)) }
+                else { continuation.resume(throwing: GameCenterError.matchNotFound) }
+            }
+        }
+        return box.value
+    }
+
+    private func makeSummary(_ match: GKTurnBasedMatch) -> OnlineMatchSummary? {
+        let id = match.matchID
+        let localID = GKLocalPlayer.local.gamePlayerID
+        let localParticipant = match.participants.first { $0.player?.gamePlayerID == localID }
+        let opponents = match.participants.enumerated().compactMap { index, participant -> OnlineOpponentSummary? in
+            guard participant.player?.gamePlayerID != localID else { return nil }
+            let playerID = participant.player?.gamePlayerID ?? "matching-\(id)-\(index)"
+            let lastActive = recentPlayerActivity[playerID] ?? participant.lastTurnDate
+            let isActiveNow = lastActive.map { Date().timeIntervalSince($0) < Self.activeNowInterval } ?? false
+            let name = participant.player?.displayName ?? (participant.status == .matching ? "Open seat" : "Opponent")
+            return OnlineOpponentSummary(id: playerID, name: name, lastActive: lastActive, isActiveNow: isActiveNow)
+        }
+
+        let phase: OnlineMatchPhase
+        if match.status == .ended || localParticipant?.status == .done {
+            phase = .finished
+        } else if match.status == .matching || match.participants.contains(where: { $0.status == .matching }) {
+            phase = .matching
+        } else if match.currentParticipant?.player?.gamePlayerID == localID {
+            phase = .yourTurn
+        } else {
+            phase = .waiting
+        }
+
+        let result: String?
+        switch localParticipant?.matchOutcome {
+        case .won: result = "You won"
+        case .lost: result = "You lost"
+        case .tied: result = "Draw"
+        case .quit: result = "Resigned"
+        case .timeExpired: result = "Time expired"
+        default: result = nil
+        }
+
+        return OnlineMatchSummary(
+            id: id,
+            opponents: opponents,
+            playerCount: match.participants.count,
+            phase: phase,
+            currentPlayerName: match.currentParticipant?.player?.displayName,
+            lastActivity: match.participants.compactMap(\.lastTurnDate).max() ?? match.creationDate,
+            result: result
+        )
+    }
+
+    private func matchSort(_ lhs: OnlineMatchSummary, _ rhs: OnlineMatchSummary) -> Bool {
+        let rank: [OnlineMatchPhase: Int] = [.yourTurn: 0, .waiting: 1, .matching: 2, .finished: 3]
+        let left = rank[lhs.phase] ?? 4
+        let right = rank[rhs.phase] ?? 4
+        if left != right { return left < right }
+        return (lhs.lastActivity ?? .distantPast) > (rhs.lastActivity ?? .distantPast)
+    }
+
+    private func sendExchange(
+        data: Data,
+        to recipients: [GKTurnBasedParticipant],
+        in match: GKTurnBasedMatch
+    ) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            match.sendExchange(
+                to: recipients,
+                data: data,
+                localizableMessageKey: "New message in hexadot",
+                arguments: [],
+                timeout: GKExchangeTimeoutDefault
+            ) { _, error in
+                if let error { continuation.resume(throwing: error) }
+                else { continuation.resume(returning: ()) }
+            }
+        }
+    }
+
+    private func reply(to exchange: GKTurnBasedExchange) async {
+        let payload = OnlineExchangePayload(kind: .acknowledgement, message: nil)
+        guard let data = try? JSONEncoder().encode(payload) else { return }
+        try? await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            exchange.reply(
+                withLocalizableMessageKey: "Message delivered",
+                arguments: [],
+                data: data
+            ) { error in
+                if let error { continuation.resume(throwing: error) }
+                else { continuation.resume(returning: ()) }
+            }
+        }
+    }
+
+    private func appendChatMessage(_ message: OnlineChatMessage) {
+        var messages = chatMessages(for: message.matchID)
+        guard !messages.contains(where: { $0.id == message.id }) else { return }
+        messages.append(message)
+        messages.sort { $0.sentAt < $1.sentAt }
+        if messages.count > 200 { messages.removeFirst(messages.count - 200) }
+        chatMessagesByMatchID[message.matchID] = messages
+        if let data = try? JSONEncoder().encode(messages) {
+            UserDefaults.standard.set(data, forKey: Self.chatDefaultsPrefix + message.matchID)
+        }
+    }
+
+    fileprivate func receive(exchange: GKTurnBasedExchange, for match: GKTurnBasedMatch) async {
+        guard let data = exchange.data,
+              let payload = try? JSONDecoder().decode(OnlineExchangePayload.self, from: data) else { return }
+        if payload.kind == .chat, let message = payload.message {
+            appendChatMessage(message)
+            recentPlayerActivity[message.senderID] = Date()
+            await reply(to: exchange)
+            await refreshMatches()
+        }
+    }
+
+    private func noteRecentActivity(in match: GKTurnBasedMatch) {
+        let localID = GKLocalPlayer.local.gamePlayerID
+        guard let latest = match.participants
+            .filter({ $0.player?.gamePlayerID != localID })
+            .compactMap({ participant -> (String, Date)? in
+                guard let id = participant.player?.gamePlayerID, let date = participant.lastTurnDate else { return nil }
+                return (id, date)
+            })
+            .max(by: { $0.1 < $1.1 }) else { return }
+        recentPlayerActivity[latest.0] = latest.1
+    }
+
+    private func resolveCompletedExchanges(in match: GKTurnBasedMatch, matchData: Data) async throws {
+        let exchanges = match.completedExchanges ?? []
+        guard !exchanges.isEmpty else { return }
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            match.saveMergedMatch(matchData, withResolvedExchanges: exchanges) { error in
+                if let error { continuation.resume(throwing: error) }
+                else { continuation.resume(returning: ()) }
+            }
+        }
+    }
+
+    private func quitInTurn(
+        _ match: GKTurnBasedMatch,
+        nextParticipants: [GKTurnBasedParticipant],
+        matchData: Data
+    ) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            match.participantQuitInTurn(
+                with: .quit,
+                nextParticipants: nextParticipants,
+                turnTimeout: GKTurnTimeoutDefault,
+                match: matchData
+            ) { error in
+                if let error { continuation.resume(throwing: error) }
+                else { continuation.resume(returning: ()) }
+            }
+        }
+    }
+
+    private func quitOutOfTurn(_ match: GKTurnBasedMatch) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            match.participantQuitOutOfTurn(with: .quit) { error in
+                if let error { continuation.resume(throwing: error) }
+                else { continuation.resume(returning: ()) }
+            }
+        }
+    }
+
+#if DEBUG
+    private func configurePreviewState() {
+        isAuthenticated = true
+        statusMessage = "Game Center ready."
+        let now = Date()
+        matches = [
+            OnlineMatchSummary(
+                id: "preview-your-turn",
+                opponents: [OnlineOpponentSummary(id: "jamie", name: "Jamie", lastActive: now.addingTimeInterval(-28), isActiveNow: true)],
+                playerCount: 2,
+                phase: .yourTurn,
+                currentPlayerName: GKLocalPlayer.local.displayName,
+                lastActivity: now.addingTimeInterval(-28),
+                result: nil
+            ),
+            OnlineMatchSummary(
+                id: "preview-waiting",
+                opponents: [OnlineOpponentSummary(id: "morgan", name: "Morgan", lastActive: now.addingTimeInterval(-780), isActiveNow: false)],
+                playerCount: 2,
+                phase: .waiting,
+                currentPlayerName: "Morgan",
+                lastActivity: now.addingTimeInterval(-780),
+                result: nil
+            ),
+            OnlineMatchSummary(
+                id: "preview-finished",
+                opponents: [OnlineOpponentSummary(id: "sam", name: "Sam", lastActive: now.addingTimeInterval(-86_400), isActiveNow: false)],
+                playerCount: 2,
+                phase: .finished,
+                currentPlayerName: nil,
+                lastActivity: now.addingTimeInterval(-86_400),
+                result: "You won"
+            )
+        ]
+        chatMessagesByMatchID["preview-your-turn"] = [
+            OnlineChatMessage(id: UUID(), matchID: "preview-your-turn", senderID: "jamie", senderName: "Jamie", body: "Nice cascade. I almost missed that corner.", sentAt: now.addingTimeInterval(-120)),
+            OnlineChatMessage(id: UUID(), matchID: "preview-your-turn", senderID: "local", senderName: "You", body: "Thanks — your turn pressure is brutal.", sentAt: now.addingTimeInterval(-75))
+        ]
+    }
+#endif
+
     private func encode(_ snapshot: OnlineMatchSnapshot) throws -> Data {
         let data = try JSONEncoder().encode(snapshot)
         guard data.count <= (activeMatch?.matchDataMaximumSize ?? Int.max) else {
@@ -217,12 +560,37 @@ final class GameCenterService {
     }
 }
 
+private struct UncheckedSendableBox<Value>: @unchecked Sendable {
+    let value: Value
+}
+
 @MainActor
 private final class TurnBasedEventListener: NSObject, GKLocalPlayerListener, @preconcurrency GKTurnBasedEventListener {
     weak var service: GameCenterService?
 
     func player(_ player: GKPlayer, receivedTurnEventFor match: GKTurnBasedMatch, didBecomeActive: Bool) {
-        Task { [weak self] in await self?.service?.open(match) }
+        Task { [weak self] in
+            guard let service = self?.service else { return }
+            if didBecomeActive { await service.open(match) }
+            else { await service.refreshMatches() }
+        }
+    }
+
+    func player(_ player: GKPlayer, matchEnded match: GKTurnBasedMatch) {
+        Task { [weak self] in await self?.service?.refreshMatches() }
+    }
+
+    func player(_ player: GKPlayer, receivedExchangeRequest exchange: GKTurnBasedExchange, for match: GKTurnBasedMatch) {
+        Task { [weak self] in await self?.service?.receive(exchange: exchange, for: match) }
+    }
+
+    func player(
+        _ player: GKPlayer,
+        receivedExchangeReplies replies: [GKTurnBasedExchangeReply],
+        forCompletedExchange exchange: GKTurnBasedExchange,
+        for match: GKTurnBasedMatch
+    ) {
+        Task { [weak self] in await self?.service?.refreshMatches() }
     }
 }
 
@@ -230,12 +598,14 @@ private enum GameCenterError: LocalizedError {
     case localParticipantMissing
     case incompatibleMatch
     case matchDataTooLarge
+    case matchNotFound
 
     var errorDescription: String? {
         switch self {
         case .localParticipantMissing: "Your Game Center seat could not be found."
         case .incompatibleMatch: "This match was created by an incompatible version of hexadot."
         case .matchDataTooLarge: "The match state is too large to send through Game Center."
+        case .matchNotFound: "This Game Center match is no longer available."
         }
     }
 }

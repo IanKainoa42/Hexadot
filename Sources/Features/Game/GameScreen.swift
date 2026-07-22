@@ -4,7 +4,7 @@ import UIKit
 struct GameScreen: View {
     enum PresentedSheet: String, Identifiable {
         case settings
-        case onlineSetup
+        case multiplayerHub
         case fullGame
         var id: String { rawValue }
     }
@@ -23,7 +23,15 @@ struct GameScreen: View {
     /// Seat count chosen in the online setup sheet, held across the async authentication
     /// hop so the matchmaker still asks for the right number after a sign-in round trip.
     @State private var pendingOnlinePlayers = 2
+    @State private var chatDestination: ChatDestination?
+    @State private var isConfirmingActiveResign = false
     @Environment(\.openURL) private var openURL
+
+    private struct ChatDestination: Identifiable {
+        let matchID: String
+        let title: String
+        var id: String { matchID }
+    }
 
     var body: some View {
         NavigationStack {
@@ -68,17 +76,32 @@ struct GameScreen: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     HStack {
                         Button(action: showOnlinePlay) {
-                            Label("Online", systemImage: access.isUnlocked ? "globe" : "lock.fill")
-                        }
-                        Button {
-                            if store.isOnlineGame {
-                                gameCenter.leaveMatch()
-                                hasActiveGame = true
-                            } else {
-                                presentedSheet = .settings
+                            HStack(spacing: 5) {
+                                Image(systemName: access.isUnlocked ? "person.2.fill" : "lock.fill")
+                                Text("GAMES")
+                                    .font(.caption.weight(.bold))
                             }
-                        } label: {
-                            Label(store.isOnlineGame ? "Close Match" : "New Game", systemImage: store.isOnlineGame ? "rectangle.portrait.and.arrow.right" : "slider.horizontal.3")
+                        }
+                        .accessibilityLabel("My Games")
+                        if store.isOnlineGame {
+                            Menu {
+                                Button("Back to My Games", systemImage: "rectangle.portrait.and.arrow.right") {
+                                    gameCenter.leaveMatch()
+                                    hasActiveGame = true
+                                    showOnlinePlay()
+                                }
+                                Button("Resign Game", systemImage: "flag.fill", role: .destructive) {
+                                    isConfirmingActiveResign = true
+                                }
+                            } label: {
+                                Label("Match actions", systemImage: "ellipsis.circle")
+                            }
+                        } else {
+                            Button {
+                                presentedSheet = .settings
+                            } label: {
+                                Label("New Game", systemImage: "slider.horizontal.3")
+                            }
                         }
                     }
                 }
@@ -92,16 +115,29 @@ struct GameScreen: View {
                         onStart: startLocalGame,
                         onUnlock: showFullGame
                     )
-                case .onlineSetup:
-                    GameSettingsView(
-                        store: store,
-                        isFullGameUnlocked: access.isUnlocked,
-                        isOnline: true,
-                        onStart: startOnlineSearch,
-                        onUnlock: showFullGame
+                case .multiplayerHub:
+                    MultiplayerHubView(
+                        gameCenter: gameCenter,
+                        defaultSettings: store.settings,
+                        onFindMatch: startOnlineSearch,
+                        onOpenMatch: openOnlineMatch
                     )
                 case .fullGame:
                     FullGameView(access: access, onUnlocked: fullGameUnlocked)
+                }
+            }
+            .sheet(item: $chatDestination) { destination in
+                NavigationStack {
+                    MatchChatView(
+                        gameCenter: gameCenter,
+                        matchID: destination.matchID,
+                        matchTitle: destination.title
+                    )
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Done") { chatDestination = nil }
+                        }
+                    }
                 }
             }
             .alert("Game Center", isPresented: Binding(
@@ -114,6 +150,16 @@ struct GameScreen: View {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(gameCenterMessage ?? "")
+            }
+            .confirmationDialog(
+                "Resign this game?",
+                isPresented: $isConfirmingActiveResign,
+                titleVisibility: .visible
+            ) {
+                Button("Resign Game", role: .destructive, action: resignActiveMatch)
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This counts as a loss and removes you from active play.")
             }
             .onChange(of: gameCenter.authResolvedToken) {
                 resolvePendingOnline()
@@ -138,6 +184,11 @@ struct GameScreen: View {
                 if ProcessInfo.processInfo.arguments.contains("-show-paywall") {
                     hasActiveGame = true
                     showFullGame()
+                    return
+                }
+                if ProcessInfo.processInfo.arguments.contains("-preview-multiplayer-hub") {
+                    hasActiveGame = true
+                    presentedSheet = .multiplayerHub
                     return
                 }
                 hasActiveGame = access.claimGame()
@@ -167,6 +218,7 @@ struct GameScreen: View {
     private var portraitLayout: some View {
         ScrollView {
             VStack(spacing: 12) {
+                onlineMatchHeader
                 PlayerScoreboard(store: store)
                 MomentumBar(store: store)
                 boardWithWinner
@@ -185,6 +237,7 @@ struct GameScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    onlineMatchHeader
                     PlayerScoreboard(store: store)
                     MomentumBar(store: store)
                     TurnStatusView(store: store)
@@ -196,6 +249,37 @@ struct GameScreen: View {
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 12)
+    }
+
+    @ViewBuilder
+    private var onlineMatchHeader: some View {
+        if store.isOnlineGame,
+           let matchID = gameCenter.activeMatch?.matchID {
+            let summary = gameCenter.summary(for: matchID)
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(summary?.opponents.contains(where: \.isActiveNow) == true ? Color.green : Color.gray)
+                    .frame(width: 10, height: 10)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(summary?.title ?? "Online match")
+                        .font(.subheadline.bold())
+                    Text(summary?.opponents.contains(where: \.isActiveNow) == true ? "Active now" : gameCenter.statusMessage)
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.muted)
+                        .lineLimit(1)
+                }
+                Spacer()
+                Button {
+                    chatDestination = ChatDestination(matchID: matchID, title: summary?.title ?? "Match Chat")
+                } label: {
+                    Label("Chat", systemImage: "bubble.left.and.bubble.right.fill")
+                }
+                .buttonStyle(.bordered)
+                .tint(PlayerTheme.all[0].color)
+            }
+            .padding(12)
+            .panelStyle()
+        }
     }
 
     private var boardWithWinner: some View {
@@ -210,10 +294,11 @@ struct GameScreen: View {
                     Text("Last color with orbs on the board")
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.muted)
-                    Button(store.isOnlineGame ? "Close match" : "Play again") {
+                    Button(store.isOnlineGame ? "Back to My Games" : "Play again") {
                         if store.isOnlineGame {
                             gameCenter.leaveMatch()
                             hasActiveGame = true
+                            showOnlinePlay()
                         } else {
                             playAgain()
                         }
@@ -296,25 +381,40 @@ struct GameScreen: View {
         }
     }
 
-    /// Step one of online play: choose the seat count and the rules. Nothing touches
-    /// GameKit until the player confirms, so an unwanted four-player match is no longer
-    /// the only thing on offer.
+    /// My Games is the online home: existing matches, exact seat-count matchmaking,
+    /// chat, and resign/remove controls all live there.
     private func showOnlinePlay() {
         guard access.isUnlocked else {
             showFullGame()
             return
         }
-        presentedSheet = .onlineSetup
+        presentedSheet = .multiplayerHub
     }
 
     /// Step two: the chosen settings become the store's, so the snapshot this device
     /// writes on the first turn carries them to everyone else. Then authenticate and
     /// hand off to Apple's matchmaker.
-    private func startOnlineSearch(_ settings: GameSettings) -> Bool {
+    private func startOnlineSearch(_ settings: GameSettings) {
         store.settings = settings
         pendingOnlinePlayers = settings.players
         presentMatchmakerOrAuthenticate()
-        return true
+    }
+
+    private func openOnlineMatch(_ matchID: String) {
+        Task { await gameCenter.open(matchID: matchID) }
+    }
+
+    private func resignActiveMatch() {
+        guard let matchID = gameCenter.activeMatch?.matchID else { return }
+        Task {
+            do {
+                try await gameCenter.resign(matchID: matchID)
+                hasActiveGame = true
+                showOnlinePlay()
+            } catch {
+                gameCenterMessage = error.localizedDescription
+            }
+        }
     }
 
     private func presentMatchmakerOrAuthenticate() {

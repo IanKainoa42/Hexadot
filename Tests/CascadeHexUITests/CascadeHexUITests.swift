@@ -2,6 +2,24 @@ import XCTest
 
 @MainActor
 final class CascadeHexUITests: XCTestCase {
+    func testMyGamesMakesPlayerCountResumeAndChatObvious() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-unlock-full-game", "-preview-multiplayer-hub"]
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars["My Games"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Find a 1 vs 1 Game"].exists)
+        XCTAssertTrue(app.buttons["Jamie, Your move, Active now"].exists)
+
+        app.buttons["3 Players"].tap()
+        XCTAssertTrue(app.buttons["Find a 3-Player Game"].waitForExistence(timeout: 2))
+
+        app.buttons["Chat with Jamie"].tap()
+        XCTAssertTrue(app.navigationBars["Jamie"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["Nice cascade. I almost missed that corner."].exists)
+        XCTAssertTrue(app.otherElements["match-chat-field"].exists || app.textFields["match-chat-field"].exists)
+    }
+
     func testHumanCanSeedAnEmptyHex() async {
         let app = XCUIApplication()
         app.launchArguments.append("-ui-testing")

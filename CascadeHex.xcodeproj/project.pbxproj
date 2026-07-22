@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		185416509FB3EE9B40EC069F /* collapse2.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 7ACAFAA29E057F8B56B8DFBC /* collapse2.mp3 */; };
 		1BB0A86556D280DDB518260C /* click2.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 552657E4E8D733F74C6608BF /* click2.mp3 */; };
+		1D076414ECFCC580B171B3D9 /* OnlineMatchModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00CCA0F8F142A6CF8CA34C9C /* OnlineMatchModels.swift */; };
+		26B8E31436D3D91604EBBECD /* OnlineMatchModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B6D7827BB2961E016A4908C /* OnlineMatchModelsTests.swift */; };
 		2D82D8064B1D672C88A9E559 /* tone01.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 07ECBDC162B007014345CFAC /* tone01.mp3 */; };
 		301687BB60C290497BC8F2BA /* OnlineMatchSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C87B8010CE1FB90262ECA4C8 /* OnlineMatchSnapshotTests.swift */; };
 		3231D70FFD5CC6128965AF62 /* CascadeHexUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6BF34295B40E029D9AB725E /* CascadeHexUITests.swift */; };
@@ -47,6 +49,7 @@
 		B28708DDF5443B22F68585EB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BFB0A63E4DFA146923D77A9F /* Assets.xcassets */; };
 		B5F7464E6458C86BCDA61A25 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2EF32ABD667D7FC5E283D9 /* AppTheme.swift */; };
 		BB2A0054DDD10B042FBB161A /* tone04.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 98CE22CAFE3032CF5D211E23 /* tone04.mp3 */; };
+		BDD3B93C993E3808942F79AD /* MultiplayerHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06109F9398C9EBECEDD220F0 /* MultiplayerHubView.swift */; };
 		BEB88C05A22394673074BB75 /* collapse1.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = AB33C55666A844EBBC36F449 /* collapse1.mp3 */; };
 		BF514AA586597DEAD2C37E7F /* burst2.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = C81C678A40AF2BEFCA4DA114 /* burst2.mp3 */; };
 		C2379A20700DA2A793D11907 /* CascadeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15CCD42CB3A37F1BA8BAAAE3 /* CascadeEngine.swift */; };
@@ -55,6 +58,7 @@
 		D40931884CF97204E3848710 /* CascadeEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0E296A5246E0975A411A0A /* CascadeEngineTests.swift */; };
 		DC58058E6C91ABF92AF21FBE /* MusicManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB8E52C4361E475F69BB69CC /* MusicManager.swift */; };
 		E663BFC1D21B79BF929F1448 /* tone07.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 43D02F8BA6F23CE5CA42C175 /* tone07.mp3 */; };
+		E8055129E30CA9808A3C77B6 /* MatchChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 157B45E0D5EEE6DE854C638D /* MatchChatView.swift */; };
 		E8A8E68083212B847ABCE0BB /* ScreenshotScenario.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB00EC48B0952B260E28D7F4 /* ScreenshotScenario.swift */; };
 		EB420F70DBCD022EB3E70C4B /* resolve1.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 42A8324C733418AC15818420 /* resolve1.mp3 */; };
 		F08900EDCF7068B1A3EEE027 /* GameComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28288FAA699DB42D50DB84A5 /* GameComponents.swift */; };
@@ -81,10 +85,13 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		00CCA0F8F142A6CF8CA34C9C /* OnlineMatchModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineMatchModels.swift; sourceTree = "<group>"; };
+		06109F9398C9EBECEDD220F0 /* MultiplayerHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultiplayerHubView.swift; sourceTree = "<group>"; };
 		07ECBDC162B007014345CFAC /* tone01.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone01.mp3; sourceTree = "<group>"; };
 		091ED730C18178035B4D833E /* click3.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = click3.mp3; sourceTree = "<group>"; };
 		0D6BD0EF2D3E016FB66F5023 /* GameSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSettingsView.swift; sourceTree = "<group>"; };
 		0D80421B54979FF63C0EAF48 /* tone09.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone09.mp3; sourceTree = "<group>"; };
+		157B45E0D5EEE6DE854C638D /* MatchChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchChatView.swift; sourceTree = "<group>"; };
 		15CCD42CB3A37F1BA8BAAAE3 /* CascadeEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CascadeEngine.swift; sourceTree = "<group>"; };
 		17F4D281553035A65EB7C36C /* OnlineSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineSettingsTests.swift; sourceTree = "<group>"; };
 		1B41257B80BB074CE589AE58 /* GameAccessStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameAccessStore.swift; sourceTree = "<group>"; };
@@ -100,6 +107,7 @@
 		42A8324C733418AC15818420 /* resolve1.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = resolve1.mp3; sourceTree = "<group>"; };
 		43D02F8BA6F23CE5CA42C175 /* tone07.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone07.mp3; sourceTree = "<group>"; };
 		450FF6929201E49178679A99 /* CascadeHex.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CascadeHex.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4B6D7827BB2961E016A4908C /* OnlineMatchModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineMatchModelsTests.swift; sourceTree = "<group>"; };
 		4DC7A0D3E018A83ADE1E8B06 /* garden2.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = garden2.mp3; sourceTree = "<group>"; };
 		4E54E82F591F90FD3041185C /* tone03.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone03.mp3; sourceTree = "<group>"; };
 		552657E4E8D733F74C6608BF /* click2.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = click2.mp3; sourceTree = "<group>"; };
@@ -166,6 +174,7 @@
 			children = (
 				5C0E296A5246E0975A411A0A /* CascadeEngineTests.swift */,
 				6C2293CCF56E8A5BCD60C1FC /* DailyGameAllowanceTests.swift */,
+				4B6D7827BB2961E016A4908C /* OnlineMatchModelsTests.swift */,
 				C87B8010CE1FB90262ECA4C8 /* OnlineMatchSnapshotTests.swift */,
 				17F4D281553035A65EB7C36C /* OnlineSettingsTests.swift */,
 				2031F10187C2963B4F0FC867 /* TurnMemoryTests.swift */,
@@ -224,6 +233,9 @@
 			isa = PBXGroup;
 			children = (
 				9CFDBFA5FC7AC5C4A8EE0E96 /* GameCenterService.swift */,
+				157B45E0D5EEE6DE854C638D /* MatchChatView.swift */,
+				06109F9398C9EBECEDD220F0 /* MultiplayerHubView.swift */,
+				00CCA0F8F142A6CF8CA34C9C /* OnlineMatchModels.swift */,
 				B4A575E98D7FCBDAAA0F9754 /* OnlineMatchSnapshot.swift */,
 			);
 			path = Multiplayer;
@@ -455,6 +467,7 @@
 			files = (
 				D40931884CF97204E3848710 /* CascadeEngineTests.swift in Sources */,
 				8AAF8E8D45702FF86C53DF01 /* DailyGameAllowanceTests.swift in Sources */,
+				26B8E31436D3D91604EBBECD /* OnlineMatchModelsTests.swift in Sources */,
 				301687BB60C290497BC8F2BA /* OnlineMatchSnapshotTests.swift in Sources */,
 				AFFE9A5B6711CAE1919F47F9 /* OnlineSettingsTests.swift in Sources */,
 				AD981C1079EB41ABBD73279F /* TurnMemoryTests.swift in Sources */,
@@ -479,7 +492,10 @@
 				C6A6FE8664B8AEEFF86827D3 /* GameStore.swift in Sources */,
 				88866210E3F8B8D06C661964 /* GameTypes.swift in Sources */,
 				64B50DF53DFB84EFD0F7FB93 /* HexBoardView.swift in Sources */,
+				E8055129E30CA9808A3C77B6 /* MatchChatView.swift in Sources */,
+				BDD3B93C993E3808942F79AD /* MultiplayerHubView.swift in Sources */,
 				DC58058E6C91ABF92AF21FBE /* MusicManager.swift in Sources */,
+				1D076414ECFCC580B171B3D9 /* OnlineMatchModels.swift in Sources */,
 				89A9BCDB1D6E88D1FDC6315A /* OnlineMatchSnapshot.swift in Sources */,
 				5840D5A92066059DE997C4EB /* ParallaxMotion.swift in Sources */,
 				E8A8E68083212B847ABCE0BB /* ScreenshotScenario.swift in Sources */,
@@ -602,7 +618,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 15;
+				CURRENT_PROJECT_VERSION = 16;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = WC46K49VFA;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -703,7 +719,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 15;
+				CURRENT_PROJECT_VERSION = 16;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = WC46K49VFA;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
