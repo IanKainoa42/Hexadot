@@ -11,8 +11,18 @@ iPad simulator, pulls the screenshots out of the `.xcresult`, and composites the
 captions. Output: seven 1284 x 2778 iPhone 6.5-inch images and seven 2064 x 2752
 iPad Pro 13-inch images in `en-US/`, plus the raw captures in `screenshot_sources/`.
 
-If you only changed a caption, `swift scripts/make_app_store_screenshots.swift`
-re-composites from the existing sources without re-running the simulators.
+If you only changed the marketing frame, re-composite from the existing sources
+without re-running the simulators:
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode-26.6.0.app/Contents/Developer \
+  xcrun swift scripts/make_app_store_screenshots.swift
+```
+
+The first three images are deliberately one continuous lesson: **BUILD → BURST →
+CAPTURE**. They show the same board primed, mid-cascade, and after a 29-burst swing.
+The remaining shots broaden the story to momentum moves, collapsing terrain,
+four-player competition, and victory. Keep that narrative order when changing copy.
 
 ## Why the boards look good
 

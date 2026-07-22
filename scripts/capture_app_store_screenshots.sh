@@ -11,8 +11,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 
-# Stable Xcode — the beta is not used for anything that touches the App Store.
-export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode-26.6.0.app/Contents/Developer}"
+# Stable Xcode — ignore whatever beta/Command Line Tools path the parent shell
+# inherited. Override deliberately with the task-specific variable when needed.
+export DEVELOPER_DIR="${HEXADOT_DEVELOPER_DIR:-/Applications/Xcode-26.6.0.app/Contents/Developer}"
 
 # Pinned by UDID: several runtimes are installed and the same device name resolves
 # differently (or not at all) depending on which Xcode is active. `simctl list devices`
@@ -78,7 +79,7 @@ capture iphone "platform=iOS Simulator,id=$IPHONE_SIM" iphone
 capture ipad   "platform=iOS Simulator,id=$IPAD_SIM"   ipad
 
 echo "==> Compositing captions"
-swift scripts/make_app_store_screenshots.swift
+xcrun swift scripts/make_app_store_screenshots.swift
 
 echo "==> Done. Final shots:"
 ls -1 "$ROOT/fastlane/screenshots/en-US"
