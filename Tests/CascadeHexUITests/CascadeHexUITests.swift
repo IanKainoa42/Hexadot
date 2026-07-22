@@ -2,6 +2,17 @@ import XCTest
 
 @MainActor
 final class CascadeHexUITests: XCTestCase {
+    func testActiveOnlineBoardShowsEveryGameCenterSeatName() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-unlock-full-game", "-preview-online-seats"]
+        app.launch()
+
+        XCTAssertTrue(app.staticTexts["Jamie"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Morgan"].exists)
+        XCTAssertTrue(app.staticTexts["Open seat"].exists)
+        XCTAssertFalse(app.staticTexts["Rose"].exists)
+    }
+
     func testMyGamesMakesPlayerCountResumeAndChatObvious() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-unlock-full-game", "-preview-multiplayer-hub"]

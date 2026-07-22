@@ -115,17 +115,23 @@ final class GameCenterService {
             let data = try await loadData(for: match)
             let localSeat = localParticipantIndex(in: match)
             guard localSeat >= 0 else { throw GameCenterError.localParticipantMissing }
+            let seatNames = participantNames(in: match)
 
             if let data, !data.isEmpty {
                 let snapshot = try JSONDecoder().decode(OnlineMatchSnapshot.self, from: data)
                 guard snapshot.version == OnlineMatchSnapshot.currentVersion else {
                     throw GameCenterError.incompatibleMatch
                 }
-                store?.applyOnline(snapshot: snapshot, localSeat: localSeat)
+                store?.applyOnline(snapshot: snapshot, localSeat: localSeat, seatNames: seatNames)
             } else {
                 let players = max(2, min(4, match.participants.count))
                 let currentSeat = currentParticipantIndex(in: match) ?? 0
-                store?.startOnlineMatch(players: players, localSeat: localSeat, currentPlayer: currentSeat)
+                store?.startOnlineMatch(
+                    players: players,
+                    localSeat: localSeat,
+                    currentPlayer: currentSeat,
+                    seatNames: seatNames
+                )
                 if isLocalPlayersTurn(in: match), let snapshot = store?.onlineSnapshot() {
                     try await match.saveCurrentTurn(withMatch: try encode(snapshot))
                 }
@@ -305,9 +311,25 @@ final class GameCenterService {
         if match.status == .ended {
             statusMessage = "Match complete."
         } else if isLocalPlayersTurn(in: match) {
-            statusMessage = "Your turn as \(PlayerTheme.all[localSeat].name)."
+            statusMessage = "Your turn."
+        } else if let name = match.currentParticipant?.player?.displayName {
+            statusMessage = "Waiting for \(name)."
         } else {
             statusMessage = "Waiting for another player."
+        }
+    }
+
+    private func participantNames(in match: GKTurnBasedMatch) -> [String?] {
+        let localID = GKLocalPlayer.local.gamePlayerID
+        return match.participants.map { participant in
+            if participant.player?.gamePlayerID == localID {
+                return GKLocalPlayer.local.displayName
+            }
+            if let name = participant.player?.displayName, !name.isEmpty {
+                return name
+            }
+            if participant.status == .matching { return nil }
+            return "Game Center player"
         }
     }
 

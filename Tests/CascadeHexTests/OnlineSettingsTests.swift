@@ -77,4 +77,22 @@ final class OnlineSettingsTests: XCTestCase {
         XCTAssertEqual(store.aiSeats, [false, false, false],
                        "every online seat is a remote human")
     }
+
+    func testOnlineSeatsUseGameCenterNamesAndExposeOpenSeats() {
+        let store = snapshotStore()
+
+        store.startOnlineMatch(
+            players: 4,
+            localSeat: 0,
+            currentPlayer: 1,
+            seatNames: ["Ian", "Jamie", "Morgan", nil]
+        )
+
+        XCTAssertEqual(store.playerDisplayName(0), "Ian")
+        XCTAssertEqual(store.playerDisplayName(1), "Jamie")
+        XCTAssertEqual(store.playerDisplayName(2), "Morgan")
+        XCTAssertEqual(store.playerDisplayName(3), "Open seat")
+        XCTAssertTrue(store.isOpenOnlineSeat(3))
+        XCTAssertEqual(store.status, "Waiting for Jamie.")
+    }
 }

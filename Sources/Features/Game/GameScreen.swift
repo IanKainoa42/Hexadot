@@ -186,6 +186,16 @@ struct GameScreen: View {
                     showFullGame()
                     return
                 }
+                if ProcessInfo.processInfo.arguments.contains("-preview-online-seats") {
+                    hasActiveGame = true
+                    store.startOnlineMatch(
+                        players: 4,
+                        localSeat: 0,
+                        currentPlayer: 1,
+                        seatNames: ["You", "Jamie", "Morgan", nil]
+                    )
+                    return
+                }
                 if ProcessInfo.processInfo.arguments.contains("-preview-multiplayer-hub") {
                     hasActiveGame = true
                     presentedSheet = .multiplayerHub
@@ -287,7 +297,7 @@ struct GameScreen: View {
             HexBoardView(store: store, parallaxOffset: parallaxMotion.offset)
             if store.isGameOver, let winner = store.winner {
                 VStack(spacing: 12) {
-                    Text("\(PlayerTheme.all[winner].name.uppercased()) WINS")
+                    Text("\(store.playerDisplayName(winner).uppercased()) WINS")
                         .font(.title.bold())
                         .foregroundStyle(PlayerTheme.all[winner].color)
                         .shadow(color: PlayerTheme.all[winner].color, radius: 14)

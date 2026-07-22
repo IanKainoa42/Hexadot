@@ -45,6 +45,9 @@ final class GameStore {
     var hapticTrigger = 0
     var isOnlineGame = false
     var onlineLocalSeat: Int?
+    /// Game Center participants in the same order as the board's player seats.
+    /// A nil entry is an unfilled matchmaking seat, not an anonymous player.
+    var onlineSeatNames: [String?] = []
     var isOnlineSubmitting = false
     var onlineTurnCompleted: ((OnlineMatchSnapshot, Bool) -> Void)?
 
@@ -66,6 +69,16 @@ final class GameStore {
 
     var currentTheme: PlayerTheme { PlayerTheme.all[currentPlayer] }
 
+    func playerDisplayName(_ player: Int) -> String {
+        guard isOnlineGame else { return PlayerTheme.all[player].name }
+        guard onlineSeatNames.indices.contains(player) else { return "Game Center player" }
+        return onlineSeatNames[player] ?? "Open seat"
+    }
+
+    func isOpenOnlineSeat(_ player: Int) -> Bool {
+        isOnlineGame && onlineSeatNames.indices.contains(player) && onlineSeatNames[player] == nil
+    }
+
     var canCurrentDeviceAct: Bool {
         guard !isBusy, !isGameOver, !isOnlineSubmitting, !isCurrentPlayerAI else { return false }
         return !isOnlineGame || onlineLocalSeat == currentPlayer
@@ -79,6 +92,7 @@ final class GameStore {
         replayTask?.cancel()
         isOnlineGame = false
         onlineLocalSeat = nil
+        onlineSeatNames = []
         isOnlineSubmitting = false
         if let newSettings { settings = newSettings }
         generation += 1
@@ -396,9 +410,9 @@ final class GameStore {
     private func finishMove(mover: Int, result: WaveResult) {
         if result.chain > 0 {
             let collapseText = result.collapses > 0 ? " · \(result.collapses) collapsed" : ""
-            status = "\(PlayerTheme.all[mover].name) triggered a \(result.chain)-burst chain\(collapseText)."
+            status = "\(playerDisplayName(mover)) triggered a \(result.chain)-burst chain\(collapseText)."
         } else {
-            status = "\(PlayerTheme.all[mover].name) \(lastAction)."
+            status = "\(playerDisplayName(mover)) \(lastAction)."
         }
 
         for player in 0..<settings.players where ownsCount(player) > 0 { everOwned[player] = true }
@@ -455,8 +469,8 @@ final class GameStore {
         if isOnlineGame {
             timerProgress = 1
             status = onlineLocalSeat == currentPlayer
-                ? "Your turn as \(currentTheme.name)."
-                : "Waiting for \(currentTheme.name)."
+                ? "Your turn."
+                : "Waiting for \(playerDisplayName(currentPlayer))."
             return
         }
         if isCurrentPlayerAI {
@@ -605,7 +619,12 @@ final class GameStore {
         try? await Task.sleep(for: .milliseconds(milliseconds))
     }
 
-    func startOnlineMatch(players: Int, localSeat: Int, currentPlayer: Int) {
+    func startOnlineMatch(
+        players: Int,
+        localSeat: Int,
+        currentPlayer: Int,
+        seatNames: [String?] = []
+    ) {
         var onlineSettings = settings
         onlineSettings.players = players
         onlineSettings.aiSeats = Array(repeating: false, count: players)
@@ -613,13 +632,14 @@ final class GameStore {
         newGame(settings: onlineSettings)
         isOnlineGame = true
         onlineLocalSeat = localSeat
+        onlineSeatNames = normalizedOnlineSeatNames(seatNames, players: players, localSeat: localSeat)
         self.currentPlayer = currentPlayer
         aiSeats = Array(repeating: false, count: players)
         beginTurnAutomation()
         refreshHint()
     }
 
-    func applyOnline(snapshot: OnlineMatchSnapshot, localSeat: Int) {
+    func applyOnline(snapshot: OnlineMatchSnapshot, localSeat: Int, seatNames: [String?] = []) {
         actionTask?.cancel()
         burstTask?.cancel()
         aiTask?.cancel()
@@ -650,6 +670,11 @@ final class GameStore {
         isBusy = false
         isOnlineGame = true
         onlineLocalSeat = localSeat
+        onlineSeatNames = normalizedOnlineSeatNames(
+            seatNames,
+            players: settings.players,
+            localSeat: localSeat
+        )
         isOnlineSubmitting = false
         selectedMove = .seed
         exploding = []
@@ -729,5 +754,16 @@ final class GameStore {
 
     func leaveOnlineMatch() {
         newGame(settings: GameSettings())
+    }
+
+    private func normalizedOnlineSeatNames(
+        _ names: [String?],
+        players: Int,
+        localSeat: Int
+    ) -> [String?] {
+        (0..<players).map { player in
+            if names.indices.contains(player) { return names[player] }
+            return player == localSeat ? "You" : nil
+        }
     }
 }

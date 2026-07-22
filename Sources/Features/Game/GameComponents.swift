@@ -3,43 +3,48 @@ import SwiftUI
 struct PlayerScoreboard: View {
     let store: GameStore
 
+    private let columns = [
+        GridItem(.flexible(), spacing: 8),
+        GridItem(.flexible(), spacing: 8),
+    ]
+
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(0..<store.settings.players, id: \.self) { player in
-                    let theme = PlayerTheme.all[player]
-                    HStack(spacing: 7) {
-                        Circle()
-                            .fill(theme.color)
-                            .frame(width: 10, height: 10)
-                            .shadow(color: theme.color, radius: 4)
-                        // Four full capsules overflow an iPhone, so the row had to be
-                        // scrolled to see the last player's score — in a game that is
-                        // entirely about comparing scores. Shed the name and seat label
-                        // as seats are added; the colored dot already identifies each one.
-                        if store.settings.players <= 3 {
-                            Text(theme.name)
-                                .font(.subheadline.weight(.semibold))
-                        }
-                        if store.settings.players <= 2 {
-                            Text(seatLabel(player))
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(.secondary)
-                        }
-                        Text(store.displayedScore(player))
-                            .font(.subheadline.monospacedDigit().weight(.bold))
-                            .accessibilityIdentifier("score-\(player)")
+        LazyVGrid(columns: columns, spacing: 8) {
+            ForEach(0..<store.settings.players, id: \.self) { player in
+                let theme = PlayerTheme.all[player]
+                HStack(spacing: 9) {
+                    Circle()
+                        .fill(theme.color)
+                        .frame(width: 11, height: 11)
+                        .shadow(color: theme.color, radius: 4)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(store.playerDisplayName(player))
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(AppTheme.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        Text(seatDetail(player))
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(theme.color)
+                            .lineLimit(1)
                     }
-                    .foregroundStyle(theme.color)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(theme.color.opacity(0.10), in: Capsule())
-                    .overlay {
-                        Capsule()
-                            .stroke(theme.color.opacity(player == store.currentPlayer && !store.isGameOver ? 0.95 : 0.35), lineWidth: player == store.currentPlayer ? 2 : 1)
-                    }
-                    .opacity(store.alive.indices.contains(player) && store.alive[player] ? 1 : 0.35)
+                    Spacer(minLength: 4)
+                    Text(store.displayedScore(player))
+                        .font(.headline.monospacedDigit().weight(.black))
+                        .foregroundStyle(theme.color)
+                        .accessibilityIdentifier("score-\(player)")
                 }
+                .padding(.horizontal, 11)
+                .padding(.vertical, 9)
+                .background(theme.color.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(
+                            theme.color.opacity(player == store.currentPlayer && !store.isGameOver ? 0.95 : 0.35),
+                            lineWidth: player == store.currentPlayer ? 2 : 1
+                        )
+                }
+                .opacity(store.alive.indices.contains(player) && store.alive[player] ? 1 : 0.35)
             }
         }
     }
@@ -117,10 +122,14 @@ struct MomentumBar: View {
 }
 
 private extension PlayerScoreboard {
-    func seatLabel(_ player: Int) -> String {
+    func seatDetail(_ player: Int) -> String {
+        if store.isOnlineGame {
+            if store.onlineLocalSeat == player { return "YOU" }
+            if store.isOpenOnlineSeat(player) { return "OPEN SEAT" }
+            return "GAME CENTER"
+        }
         if store.aiSeats.indices.contains(player), store.aiSeats[player] { return "AI" }
-        if store.isOnlineGame { return store.onlineLocalSeat == player ? "YOU" : "ONLINE" }
-        return "YOU"
+        return "LOCAL"
     }
 }
 
