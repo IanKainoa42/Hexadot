@@ -56,6 +56,7 @@
 		C359495A2DA635A7891DE698 /* click3.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 091ED730C18178035B4D833E /* click3.mp3 */; };
 		C6A6FE8664B8AEEFF86827D3 /* GameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EEDED8C10523E9AD3FF6E2C /* GameStore.swift */; };
 		D40931884CF97204E3848710 /* CascadeEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0E296A5246E0975A411A0A /* CascadeEngineTests.swift */; };
+		D409B81344DC7435D55388FB /* GameAccessStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6403B2E0EC765348ACA66F3 /* GameAccessStoreTests.swift */; };
 		DC58058E6C91ABF92AF21FBE /* MusicManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB8E52C4361E475F69BB69CC /* MusicManager.swift */; };
 		E663BFC1D21B79BF929F1448 /* tone07.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 43D02F8BA6F23CE5CA42C175 /* tone07.mp3 */; };
 		E8055129E30CA9808A3C77B6 /* MatchChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 157B45E0D5EEE6DE854C638D /* MatchChatView.swift */; };
@@ -143,6 +144,7 @@
 		D63FAD0B79D7D709F390881C /* DailyGameAllowance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyGameAllowance.swift; sourceTree = "<group>"; };
 		D723B0B189828D4F53707AC0 /* tone11.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone11.mp3; sourceTree = "<group>"; };
 		E124E0AC2A590E242C6D5415 /* drift2.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = drift2.mp3; sourceTree = "<group>"; };
+		E6403B2E0EC765348ACA66F3 /* GameAccessStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameAccessStoreTests.swift; sourceTree = "<group>"; };
 		F197CE6CC597EA945226F4B0 /* garden1.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = garden1.mp3; sourceTree = "<group>"; };
 		F6AD6D6C295F831071CB75C6 /* click1.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = click1.mp3; sourceTree = "<group>"; };
 		F7920B0ECCEE3A811EA0F279 /* tone08.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone08.mp3; sourceTree = "<group>"; };
@@ -174,6 +176,7 @@
 			children = (
 				5C0E296A5246E0975A411A0A /* CascadeEngineTests.swift */,
 				6C2293CCF56E8A5BCD60C1FC /* DailyGameAllowanceTests.swift */,
+				E6403B2E0EC765348ACA66F3 /* GameAccessStoreTests.swift */,
 				4B6D7827BB2961E016A4908C /* OnlineMatchModelsTests.swift */,
 				C87B8010CE1FB90262ECA4C8 /* OnlineMatchSnapshotTests.swift */,
 				17F4D281553035A65EB7C36C /* OnlineSettingsTests.swift */,
@@ -467,6 +470,7 @@
 			files = (
 				D40931884CF97204E3848710 /* CascadeEngineTests.swift in Sources */,
 				8AAF8E8D45702FF86C53DF01 /* DailyGameAllowanceTests.swift in Sources */,
+				D409B81344DC7435D55388FB /* GameAccessStoreTests.swift in Sources */,
 				26B8E31436D3D91604EBBECD /* OnlineMatchModelsTests.swift in Sources */,
 				301687BB60C290497BC8F2BA /* OnlineMatchSnapshotTests.swift in Sources */,
 				AFFE9A5B6711CAE1919F47F9 /* OnlineSettingsTests.swift in Sources */,
@@ -618,7 +622,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 21;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = WC46K49VFA;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -719,7 +723,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 21;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = WC46K49VFA;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

@@ -2,6 +2,54 @@ import XCTest
 
 @MainActor
 final class CascadeHexUITests: XCTestCase {
+    func testVerifiedPurchaseNeverShowsBuyAgainPrompt() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-show-paywall"]
+        app.launch()
+
+        XCTAssertTrue(app.staticTexts["FULL GAME UNLOCKED"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Continue Playing"].exists)
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Unlock for")).firstMatch.exists)
+    }
+
+    func testFourPlayerCreateGameKeepsAISeatControlsVisible() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing"]
+        app.launch()
+
+        XCTAssertTrue(app.buttons["New Game"].waitForExistence(timeout: 5))
+        app.buttons["New Game"].tap()
+        XCTAssertTrue(app.navigationBars["Create Game"].waitForExistence(timeout: 5))
+        app.buttons["4"].tap()
+
+        for seat in 1...3 {
+            let control = app.segmentedControls["seat-\(seat)-ai-control"]
+            XCTAssertTrue(control.exists, "seat \(seat) must be configurable")
+            XCTAssertTrue(control.isHittable, "seat \(seat) must be visible without scrolling")
+        }
+    }
+
+    func testTwoPlayerHumanSeatOffersGameCenterInvite() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing"]
+        app.launch()
+
+        XCTAssertTrue(app.buttons["New Game"].waitForExistence(timeout: 5))
+        app.buttons["New Game"].tap()
+        XCTAssertTrue(app.navigationBars["Create Game"].waitForExistence(timeout: 5))
+        let opponentAI = app.segmentedControls["seat-1-ai-control"]
+        XCTAssertTrue(opponentAI.waitForExistence(timeout: 2))
+        opponentAI.buttons["Human"].tap()
+
+        let invite = app.buttons["invite-game-center"]
+        XCTAssertTrue(invite.waitForExistence(timeout: 2))
+        XCTAssertTrue(invite.isHittable)
+        invite.tap()
+
+        XCTAssertTrue(app.alerts["Game Center"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Game Center authentication skipped for UI testing."].exists)
+    }
+
     func testActiveOnlineBoardShowsEveryGameCenterSeatName() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-unlock-full-game", "-preview-online-seats"]

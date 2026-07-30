@@ -31,36 +31,60 @@ struct FullGameView: View {
                     .padding(18)
                     .panelStyle()
 
-                    Button {
-                        Task {
-                            if await access.purchase() {
-                                onUnlocked()
-                                dismiss()
-                            }
-                        }
-                    } label: {
-                        HStack {
-                            if access.isPurchasing { ProgressView().tint(.black) }
-                            Text("Unlock for \(access.priceText)")
-                                .fontWeight(.bold)
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .tint(PlayerTheme.all[0].color)
-                    .foregroundStyle(.black)
-                    .disabled(access.isPurchasing)
+                    if access.isUnlocked {
+                        Label("FULL GAME UNLOCKED", systemImage: "checkmark.seal.fill")
+                            .font(.headline)
+                            .foregroundStyle(PlayerTheme.all[2].color)
 
-                    Button("Restore Purchase") {
-                        Task {
-                            if await access.restorePurchases() {
-                                onUnlocked()
-                                dismiss()
+                        Button {
+                            onUnlocked()
+                            dismiss()
+                        } label: {
+                            Text("Continue Playing")
+                                .fontWeight(.bold)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .tint(PlayerTheme.all[2].color)
+                        .foregroundStyle(.black)
+                    } else {
+                        Button {
+                            Task {
+                                if await access.purchase() {
+                                    onUnlocked()
+                                    dismiss()
+                                }
+                            }
+                        } label: {
+                            HStack {
+                                if access.isPurchasing { ProgressView().tint(.black) }
+                                Text("Unlock for \(access.priceText)")
+                                    .fontWeight(.bold)
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .tint(PlayerTheme.all[0].color)
+                        .foregroundStyle(.black)
+                        .disabled(access.isPurchasing || access.isRestoring)
+
+                        Button {
+                            Task {
+                                if await access.restorePurchases() {
+                                    onUnlocked()
+                                    dismiss()
+                                }
+                            }
+                        } label: {
+                            HStack {
+                                if access.isRestoring { ProgressView() }
+                                Text(access.isRestoring ? "Restoring…" : "Restore Purchases")
                             }
                         }
+                        .disabled(access.isPurchasing || access.isRestoring)
                     }
-                    .disabled(access.isPurchasing)
 
                     if let error = access.errorMessage {
                         Text(error)
@@ -70,7 +94,9 @@ struct FullGameView: View {
                     }
 
                     VStack(spacing: 10) {
-                        Text("Full Game is a one-time purchase of \(access.priceText). It is not a subscription — nothing renews and nothing is billed again.")
+                        Text(access.isUnlocked
+                             ? "Your one-time Full Game purchase is active on this device."
+                             : "Full Game is a one-time purchase of \(access.priceText). It is not a subscription — nothing renews and nothing is billed again.")
                             .font(.caption)
                             .foregroundStyle(AppTheme.muted)
                             .multilineTextAlignment(.center)

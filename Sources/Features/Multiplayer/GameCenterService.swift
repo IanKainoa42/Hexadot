@@ -51,6 +51,7 @@ final class GameCenterService {
     func authenticate() {
         guard !ProcessInfo.processInfo.arguments.contains("-ui-testing") else {
             statusMessage = "Game Center authentication skipped for UI testing."
+            authResolvedToken &+= 1
             return
         }
         guard !isAuthenticating else { return }

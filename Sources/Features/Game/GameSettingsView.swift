@@ -10,6 +10,7 @@ struct GameSettingsView: View {
     let isOnline: Bool
     let onStart: (GameSettings) -> Bool
     let onUnlock: () -> Void
+    let onInvite: ((GameSettings) -> Void)?
     @Environment(\.dismiss) private var dismiss
     @State private var draft: GameSettings
     @AppStorage(SoundManager.enabledKey) private var soundEnabled = true
@@ -20,13 +21,15 @@ struct GameSettingsView: View {
         isFullGameUnlocked: Bool,
         isOnline: Bool = false,
         onStart: @escaping (GameSettings) -> Bool,
-        onUnlock: @escaping () -> Void
+        onUnlock: @escaping () -> Void,
+        onInvite: ((GameSettings) -> Void)? = nil
     ) {
         self.store = store
         self.isFullGameUnlocked = isFullGameUnlocked
         self.isOnline = isOnline
         self.onStart = onStart
         self.onUnlock = onUnlock
+        self.onInvite = onInvite
         _draft = State(initialValue: store.settings)
     }
 
@@ -39,10 +42,17 @@ struct GameSettingsView: View {
                         Text("3").tag(3)
                         Text("4").tag(4)
                     }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("player-count-picker")
+                    .onChange(of: draft.players) { _, players in
+                        while draft.aiSeats.count < players { draft.aiSeats.append(true) }
+                    }
                     if isOnline {
                         Text("The matchmaker waits for exactly this many players.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                    } else {
+                        seatSetup
                     }
                     Picker("Board", selection: $draft.boardSize) {
                         ForEach(BoardSize.allCases) { size in Text(size.title).tag(size) }
@@ -68,39 +78,12 @@ struct GameSettingsView: View {
                     Toggle("Music", isOn: $musicEnabled)
                 }
 
-                if !isOnline {
-                    // Every online seat is a remote human, so there is nothing to toggle.
-                    Section("Seats") {
-                    ForEach(0..<draft.players, id: \.self) { player in
-                        if player > 0, !isFullGameUnlocked {
-                            Button(action: onUnlock) {
-                                HStack {
-                                    seatLabel(player)
-                                    Spacer()
-                                    Label("AI · Full Game", systemImage: "lock.fill")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                        } else {
-                            Toggle(isOn: aiBinding(for: player)) {
-                                seatLabel(player)
-                            }
-                        }
-                    }
-                    Text("On means AI. Off means a local human seat.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    }
-                }
-
                 Section("About") {
                     Link("Terms of Use (EULA)", destination: AppLinks.termsOfUse)
                     Link("Privacy Policy", destination: AppLinks.privacyPolicy)
                 }
             }
-            .navigationTitle(isOnline ? "Online Match" : "New Game")
+            .navigationTitle(isOnline ? "Online Match" : "Create Game")
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: soundEnabled) { _, newValue in
                 SoundManager.shared.isEnabled = newValue
@@ -121,6 +104,102 @@ struct GameSettingsView: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private var seatSetup: some View {
+        Text("PLAYER SEATS")
+            .font(.caption.weight(.bold))
+            .foregroundStyle(.secondary)
+
+        ForEach(0..<draft.players, id: \.self) { player in
+            if player == 0 {
+                HStack {
+                    seatLabel(player)
+                    Spacer()
+                    Text("YOU")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.secondary)
+                }
+            } else if !isFullGameUnlocked {
+                Button(action: onUnlock) {
+                    HStack {
+                        seatLabel(player)
+                        Spacer()
+                        Label("AI · Human locked", systemImage: "lock.fill")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("seat-\(player)-ai-control")
+            } else {
+                HStack {
+                    seatLabel(player)
+                    Spacer()
+                    Picker("\(PlayerTheme.all[player].name) seat", selection: aiBinding(for: player)) {
+                        Text("Human").tag(false)
+                        Text("AI").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 160)
+                    .accessibilityIdentifier("seat-\(player)-ai-control")
+                }
+            }
+        }
+
+        if humanOpponentSeats.isEmpty {
+            Text("Turn off AI for an opponent to invite someone through Game Center.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        } else if allOpponentsAreHuman {
+            Button {
+                guard isFullGameUnlocked else {
+                    onUnlock()
+                    return
+                }
+                onInvite?(onlineDraft)
+            } label: {
+                Label(inviteTitle, systemImage: "person.crop.circle.badge.plus")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(PlayerTheme.all[0].color)
+            .disabled(onInvite == nil)
+            .accessibilityIdentifier("invite-game-center")
+
+            Text("Opens Game Center to invite friends or match with human opponents.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        } else {
+            Label(
+                "Game Center games use human seats only. Turn AI off for every opponent to invite.",
+                systemImage: "info.circle"
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    private var humanOpponentSeats: [Int] {
+        (1..<draft.players).filter {
+            !draft.aiSeats.indices.contains($0) || !draft.aiSeats[$0]
+        }
+    }
+
+    private var allOpponentsAreHuman: Bool {
+        humanOpponentSeats.count == max(0, draft.players - 1)
+    }
+
+    private var inviteTitle: String {
+        draft.players == 2 ? "Invite Human via Game Center" : "Invite \(draft.players - 1) Humans via Game Center"
+    }
+
+    private var onlineDraft: GameSettings {
+        var settings = draft
+        settings.aiSeats = Array(repeating: false, count: settings.players)
+        settings.turnMemory = .off
+        return settings
     }
 
     private func aiBinding(for player: Int) -> Binding<Bool> {

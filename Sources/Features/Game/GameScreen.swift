@@ -113,7 +113,8 @@ struct GameScreen: View {
                         store: store,
                         isFullGameUnlocked: access.isUnlocked,
                         onStart: startLocalGame,
-                        onUnlock: showFullGame
+                        onUnlock: showFullGame,
+                        onInvite: inviteFromCreateGame
                     )
                 case .multiplayerHub:
                     MultiplayerHubView(
@@ -216,8 +217,11 @@ struct GameScreen: View {
             .onChange(of: hasActiveGame) {
                 updateParallax()
             }
-            .onChange(of: scenePhase) {
+            .onChange(of: scenePhase) { _, newPhase in
                 updateParallax()
+                if newPhase == .active {
+                    Task { await access.refreshEntitlement() }
+                }
             }
             .onDisappear {
                 parallaxMotion.stop()
@@ -394,11 +398,27 @@ struct GameScreen: View {
     /// My Games is the online home: existing matches, exact seat-count matchmaking,
     /// chat, and resign/remove controls all live there.
     private func showOnlinePlay() {
-        guard access.isUnlocked else {
-            showFullGame()
-            return
+        Task {
+            await access.refreshEntitlement()
+            guard access.isUnlocked else {
+                showFullGame()
+                return
+            }
+            presentedSheet = .multiplayerHub
         }
-        presentedSheet = .multiplayerHub
+    }
+
+    private func inviteFromCreateGame(_ settings: GameSettings) {
+        presentedSheet = nil
+        Task {
+            await access.refreshEntitlement()
+            guard access.isUnlocked else {
+                showFullGame()
+                return
+            }
+            await Task.yield()
+            startOnlineSearch(settings)
+        }
     }
 
     /// Step two: the chosen settings become the store's, so the snapshot this device
