@@ -52,4 +52,21 @@ final class OnlineMatchModelsTests: XCTestCase {
 
         XCTAssertEqual(summary.statusText, "You won")
     }
+
+    func testMatchingStatusCountsOnlyPeopleStillMissing() {
+        let summary = OnlineMatchSummary(
+            id: "match-4",
+            opponents: [
+                OnlineOpponentSummary(id: "a", name: "Jamie", lastActive: nil, isActiveNow: false)
+            ],
+            playerCount: 4,
+            phase: .matching,
+            currentPlayerName: nil,
+            lastActivity: nil,
+            result: nil
+        )
+
+        XCTAssertEqual(summary.title, "Jamie")
+        XCTAssertEqual(summary.statusText, "Finding 2 more players")
+    }
 }

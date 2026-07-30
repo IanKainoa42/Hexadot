@@ -72,7 +72,7 @@ final class GameStore {
     func playerDisplayName(_ player: Int) -> String {
         guard isOnlineGame else { return PlayerTheme.all[player].name }
         guard onlineSeatNames.indices.contains(player) else { return "Game Center player" }
-        return onlineSeatNames[player] ?? "Open seat"
+        return onlineSeatNames[player] ?? "Online player"
     }
 
     func isOpenOnlineSeat(_ player: Int) -> Bool {

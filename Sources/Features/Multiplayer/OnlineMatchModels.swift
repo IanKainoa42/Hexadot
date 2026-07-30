@@ -35,7 +35,11 @@ struct OnlineMatchSummary: Identifiable, Equatable, Sendable {
         switch phase {
         case .yourTurn: "Your move"
         case .waiting: currentPlayerName.map { "Waiting for \($0)" } ?? "Waiting for opponent"
-        case .matching: "Finding players"
+        case .matching:
+            {
+                let remaining = max(1, playerCount - opponents.count - 1)
+                return remaining == 1 ? "Finding 1 more player" : "Finding \(remaining) more players"
+            }()
         case .finished: result ?? "Game finished"
         }
     }

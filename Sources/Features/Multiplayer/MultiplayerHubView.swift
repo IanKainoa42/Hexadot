@@ -156,25 +156,52 @@ struct MultiplayerHubView: View {
                             .font(.caption.weight(.bold))
                             .tracking(1.1)
                             .foregroundStyle(AppTheme.muted)
-                        Text(playerChoiceTitle)
+                        Text("Online Match")
                             .font(.title3.bold())
                     }
                     Spacer()
-                    Image(systemName: "person.2.fill")
+                    Image(systemName: "globe")
                         .font(.title2)
                         .foregroundStyle(PlayerTheme.all[0].color)
                 }
 
-                Picker("Number of players", selection: $draft.players) {
-                    Text("1 vs 1").tag(2)
-                    Text("3 Players").tag(3)
-                    Text("4 Players").tag(4)
+                VStack(spacing: 0) {
+                    HStack(spacing: 10) {
+                        Circle()
+                            .fill(PlayerTheme.all[0].color)
+                            .frame(width: 10, height: 10)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("You")
+                                .font(.subheadline.weight(.semibold))
+                            Text("Online person on this device")
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.muted)
+                        }
+                        Spacer()
+                        Text("PLAYER")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(PlayerTheme.all[0].color)
+                    }
+                    .padding(.vertical, 10)
+
+                    Divider().padding(.leading, 34)
+
+                    Stepper(value: onlineOpponentCount, in: 1...3) {
+                        HStack {
+                            Label("Opponents to find", systemImage: "magnifyingglass")
+                                .font(.subheadline.weight(.semibold))
+                            Spacer()
+                            Text("\(draft.players - 1)")
+                                .font(.headline.monospacedDigit())
+                                .foregroundStyle(PlayerTheme.all[1].color)
+                        }
+                    }
+                    .padding(.vertical, 10)
+                    .accessibilityValue("\(draft.players - 1)")
+                    .accessibilityIdentifier("online-opponent-stepper")
                 }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("online-player-count")
-                .onChange(of: draft.players) { _, players in
-                    draft.aiSeats = Array(repeating: false, count: players)
-                }
+                .padding(.horizontal, 12)
+                .background(AppTheme.panelRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                 Text(playerChoiceDetail)
                     .font(.subheadline)
@@ -217,7 +244,7 @@ struct MultiplayerHubView: View {
                 ContentUnavailableView(
                     "No games yet",
                     systemImage: "square.grid.3x3.fill",
-                    description: Text("Choose exactly how many people you want above, then start matchmaking.")
+                    description: Text("Add the online players you want above, then start matchmaking.")
                 )
             }
         }
@@ -287,24 +314,27 @@ struct MultiplayerHubView: View {
         }
     }
 
-    private var playerChoiceTitle: String {
-        switch draft.players {
-        case 2: "Head-to-head"
-        case 3: "Three-player match"
-        default: "Four-player match"
-        }
-    }
-
     private var playerChoiceDetail: String {
-        switch draft.players {
-        case 2: "Game Center will wait for exactly one opponent."
-        case 3: "Game Center will wait until exactly three people are seated."
-        default: "Game Center will wait until exactly four people are seated."
-        }
+        let opponents = draft.players - 1
+        let count = opponents == 1 ? "one online opponent" : "\(opponents) online opponents"
+        return "Game Center will find exactly \(count). These are matchmaking requests, not board seats; the board opens only after every person joins."
     }
 
     private var findMatchTitle: String {
-        draft.players == 2 ? "Find a 1 vs 1 Game" : "Find a \(draft.players)-Player Game"
+        let opponents = draft.players - 1
+        return opponents == 1 ? "Find 1 Online Opponent" : "Find \(opponents) Online Opponents"
+    }
+
+    private var onlineOpponentCount: Binding<Int> {
+        Binding(
+            get: { draft.players - 1 },
+            set: { opponents in
+                var updated = draft
+                updated.players = min(max(opponents + 1, 2), PlayerTheme.all.count)
+                updated.aiSeats = Array(repeating: false, count: updated.players)
+                draft = updated
+            }
+        )
     }
 
     private func startMatch() {

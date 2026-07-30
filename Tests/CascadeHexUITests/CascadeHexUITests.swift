@@ -12,42 +12,31 @@ final class CascadeHexUITests: XCTestCase {
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Unlock for")).firstMatch.exists)
     }
 
-    func testFourPlayerCreateGameKeepsAISeatControlsVisible() {
+    func testLocalRosterCanAddRemoveAndReplaceAComputer() {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing"]
+        app.launchArguments = ["-ui-testing", "-unlock-full-game"]
         app.launch()
 
-        XCTAssertTrue(app.buttons["New Game"].waitForExistence(timeout: 5))
-        app.buttons["New Game"].tap()
-        XCTAssertTrue(app.navigationBars["Create Game"].waitForExistence(timeout: 5))
-        app.buttons["4"].tap()
+        XCTAssertTrue(app.buttons["New Local Game"].waitForExistence(timeout: 5))
+        app.buttons["New Local Game"].tap()
+        XCTAssertTrue(app.navigationBars["Local Game"].waitForExistence(timeout: 5))
 
-        for seat in 1...3 {
-            let control = app.segmentedControls["seat-\(seat)-ai-control"]
-            XCTAssertTrue(control.exists, "seat \(seat) must be configurable")
-            XCTAssertTrue(control.isHittable, "seat \(seat) must be visible without scrolling")
-        }
-    }
+        let opponentType = app.descendants(matching: .any)["seat-1-type-control"]
+        XCTAssertTrue(opponentType.waitForExistence(timeout: 2))
+        XCTAssertEqual(opponentType.value as? String, "Computer (AI)")
+        opponentType.tap()
+        app.buttons["Local Person"].tap()
+        XCTAssertEqual(opponentType.value as? String, "Local Person")
 
-    func testTwoPlayerHumanSeatOffersGameCenterInvite() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing"]
-        app.launch()
+        app.buttons["add-local-person"].tap()
+        XCTAssertTrue(app.staticTexts["Player 3"].waitForExistence(timeout: 2))
+        XCTAssertEqual(
+            app.descendants(matching: .any)["seat-2-type-control"].value as? String,
+            "Local Person"
+        )
 
-        XCTAssertTrue(app.buttons["New Game"].waitForExistence(timeout: 5))
-        app.buttons["New Game"].tap()
-        XCTAssertTrue(app.navigationBars["Create Game"].waitForExistence(timeout: 5))
-        let opponentAI = app.segmentedControls["seat-1-ai-control"]
-        XCTAssertTrue(opponentAI.waitForExistence(timeout: 2))
-        opponentAI.buttons["Human"].tap()
-
-        let invite = app.buttons["invite-game-center"]
-        XCTAssertTrue(invite.waitForExistence(timeout: 2))
-        XCTAssertTrue(invite.isHittable)
-        invite.tap()
-
-        XCTAssertTrue(app.alerts["Game Center"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Game Center authentication skipped for UI testing."].exists)
+        app.buttons["remove-local-player"].tap()
+        XCTAssertTrue(app.staticTexts["Player 3"].waitForNonExistence(timeout: 2))
     }
 
     func testActiveOnlineBoardShowsEveryGameCenterSeatName() {
@@ -57,21 +46,28 @@ final class CascadeHexUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Jamie"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Morgan"].exists)
-        XCTAssertTrue(app.staticTexts["Open seat"].exists)
+        XCTAssertTrue(app.staticTexts["Sam"].exists)
+        XCTAssertFalse(app.staticTexts["Open seat"].exists)
         XCTAssertFalse(app.staticTexts["Rose"].exists)
     }
 
-    func testMyGamesMakesPlayerCountResumeAndChatObvious() {
+    func testMyGamesMakesOnlineRosterResumeAndChatObvious() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-unlock-full-game", "-preview-multiplayer-hub"]
         app.launch()
 
         XCTAssertTrue(app.navigationBars["My Games"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Find a 1 vs 1 Game"].exists)
+        XCTAssertTrue(app.buttons["Find 1 Online Opponent"].exists)
+        let opponentStepper = app.steppers["online-opponent-stepper"]
+        XCTAssertTrue(opponentStepper.exists)
+        XCTAssertEqual(opponentStepper.value as? String, "1")
         XCTAssertTrue(app.buttons["Jamie, Your move, Active now"].exists)
 
-        app.buttons["3 Players"].tap()
-        XCTAssertTrue(app.buttons["Find a 3-Player Game"].waitForExistence(timeout: 2))
+        app.buttons["online-opponent-stepper-Increment"].tap()
+        XCTAssertEqual(opponentStepper.value as? String, "2")
+        XCTAssertTrue(app.buttons["Find 2 Online Opponents"].waitForExistence(timeout: 2))
+        app.buttons["online-opponent-stepper-Decrement"].tap()
+        XCTAssertEqual(opponentStepper.value as? String, "1")
 
         app.buttons["Chat with Jamie"].tap()
         XCTAssertTrue(app.navigationBars["Jamie"].waitForExistence(timeout: 2))

@@ -3,14 +3,8 @@ import SwiftUI
 struct GameSettingsView: View {
     let store: GameStore
     let isFullGameUnlocked: Bool
-    /// Configures a Game Center match rather than a local one: the seat count picks how
-    /// many humans the matchmaker waits for, so AI seats and Turn Memory are meaningless
-    /// and hidden. Board, capture, and terrain are the rules both sides play by; they ride
-    /// in `OnlineMatchSnapshot`. Speed, hints, and sound stay personal.
-    let isOnline: Bool
     let onStart: (GameSettings) -> Bool
     let onUnlock: () -> Void
-    let onInvite: ((GameSettings) -> Void)?
     @Environment(\.dismiss) private var dismiss
     @State private var draft: GameSettings
     @AppStorage(SoundManager.enabledKey) private var soundEnabled = true
@@ -19,41 +13,43 @@ struct GameSettingsView: View {
     init(
         store: GameStore,
         isFullGameUnlocked: Bool,
-        isOnline: Bool = false,
         onStart: @escaping (GameSettings) -> Bool,
-        onUnlock: @escaping () -> Void,
-        onInvite: ((GameSettings) -> Void)? = nil
+        onUnlock: @escaping () -> Void
     ) {
         self.store = store
         self.isFullGameUnlocked = isFullGameUnlocked
-        self.isOnline = isOnline
         self.onStart = onStart
         self.onUnlock = onUnlock
-        self.onInvite = onInvite
         _draft = State(initialValue: store.settings)
     }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Match") {
-                    Picker(isOnline ? "Humans" : "Players", selection: $draft.players) {
-                        Text("2").tag(2)
-                        Text("3").tag(3)
-                        Text("4").tag(4)
+                Section {
+                    Label {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Everyone plays on this device")
+                                .font(.headline)
+                            Text("Pass the device between local people. Computers take their own turns.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "iphone.gen3.radiowaves.left.and.right")
+                            .foregroundStyle(PlayerTheme.all[0].color)
                     }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("player-count-picker")
-                    .onChange(of: draft.players) { _, players in
-                        while draft.aiSeats.count < players { draft.aiSeats.append(true) }
-                    }
-                    if isOnline {
-                        Text("The matchmaker waits for exactly this many players.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        seatSetup
-                    }
+                }
+
+                Section {
+                    seatSetup
+                } header: {
+                    Text("Local Players")
+                } footer: {
+                    Text("Tap a player type to replace a local person with a computer, or a computer with a local person.")
+                }
+
+                Section("Match Rules") {
                     Picker("Board", selection: $draft.boardSize) {
                         ForEach(BoardSize.allCases) { size in Text(size.title).tag(size) }
                     }
@@ -63,12 +59,8 @@ struct GameSettingsView: View {
                 }
 
                 Section("Pace") {
-                    if !isOnline {
-                        // Online turns can be hours apart, so a countdown that skips your
-                        // turn makes no sense — startOnlineMatch forces it off regardless.
-                        Picker("Turn memory", selection: $draft.turnMemory) {
-                            ForEach(TurnMemory.allCases) { memory in Text(memory.title).tag(memory) }
-                        }
+                    Picker("Turn memory", selection: $draft.turnMemory) {
+                        ForEach(TurnMemory.allCases) { memory in Text(memory.title).tag(memory) }
                     }
                     Toggle("Show best Seed hint", isOn: $draft.hintsEnabled)
                 }
@@ -83,7 +75,7 @@ struct GameSettingsView: View {
                     Link("Privacy Policy", destination: AppLinks.privacyPolicy)
                 }
             }
-            .navigationTitle(isOnline ? "Online Match" : "Create Game")
+            .navigationTitle("Local Game")
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: soundEnabled) { _, newValue in
                 SoundManager.shared.isEnabled = newValue
@@ -96,8 +88,8 @@ struct GameSettingsView: View {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(isOnline ? "Find Match" : "Start") {
-                        if !isOnline { enforceFreeSeats() }
+                    Button("Start Local Game") {
+                        enforceFreeSeats()
                         if onStart(draft) { dismiss() }
                     }
                     .fontWeight(.bold)
@@ -108,98 +100,66 @@ struct GameSettingsView: View {
 
     @ViewBuilder
     private var seatSetup: some View {
-        Text("PLAYER SEATS")
-            .font(.caption.weight(.bold))
-            .foregroundStyle(.secondary)
-
         ForEach(0..<draft.players, id: \.self) { player in
-            if player == 0 {
-                HStack {
-                    seatLabel(player)
-                    Spacer()
-                    Text("YOU")
-                        .font(.caption.weight(.bold))
+            HStack(spacing: 12) {
+                seatLabel(player)
+                Spacer(minLength: 8)
+                if player == 0 {
+                    Label("Local Person · You", systemImage: "person.fill")
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
-                }
-            } else if !isFullGameUnlocked {
-                Button(action: onUnlock) {
-                    HStack {
-                        seatLabel(player)
-                        Spacer()
-                        Label("AI · Human locked", systemImage: "lock.fill")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                } else if !isFullGameUnlocked {
+                    Button(action: onUnlock) {
+                        Label("Computer (AI)", systemImage: "lock.fill")
+                            .font(.caption.weight(.semibold))
                     }
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("seat-\(player)-ai-control")
-            } else {
-                HStack {
-                    seatLabel(player)
-                    Spacer()
-                    Picker("\(PlayerTheme.all[player].name) seat", selection: aiBinding(for: player)) {
-                        Text("Human").tag(false)
-                        Text("AI").tag(true)
+                    .buttonStyle(.borderless)
+                    .accessibilityHint("Unlock Full Game to change this seat to a local person.")
+                    .accessibilityIdentifier("seat-\(player)-type-control")
+                } else {
+                    Picker("\(seatName(player)) type", selection: aiBinding(for: player)) {
+                        Label("Local Person", systemImage: "person.fill").tag(false)
+                        Label("Computer (AI)", systemImage: "cpu").tag(true)
                     }
-                    .pickerStyle(.segmented)
-                    .frame(width: 160)
-                    .accessibilityIdentifier("seat-\(player)-ai-control")
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .accessibilityLabel("\(seatName(player)) player type")
+                    .accessibilityValue(aiBinding(for: player).wrappedValue ? "Computer (AI)" : "Local Person")
+                    .accessibilityIdentifier("seat-\(player)-type-control")
                 }
             }
         }
 
-        if humanOpponentSeats.isEmpty {
-            Text("Turn off AI for an opponent to invite someone through Game Center.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        } else if allOpponentsAreHuman {
-            Button {
-                guard isFullGameUnlocked else {
-                    onUnlock()
-                    return
+        HStack(spacing: 16) {
+            if draft.players < PlayerTheme.all.count {
+                Button {
+                    addPlayer(isAI: false)
+                } label: {
+                    Label(
+                        "Add Person",
+                        systemImage: isFullGameUnlocked ? "person.badge.plus" : "lock.fill"
+                    )
                 }
-                onInvite?(onlineDraft)
-            } label: {
-                Label(inviteTitle, systemImage: "person.crop.circle.badge.plus")
-                    .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("add-local-person")
+
+                Button {
+                    addPlayer(isAI: true)
+                } label: {
+                    Label("Add AI", systemImage: "cpu")
+                }
+                .accessibilityIdentifier("add-local-ai")
             }
-            .buttonStyle(.borderedProminent)
-            .tint(PlayerTheme.all[0].color)
-            .disabled(onInvite == nil)
-            .accessibilityIdentifier("invite-game-center")
 
-            Text("Opens Game Center to invite friends or match with human opponents.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        } else {
-            Label(
-                "Game Center games use human seats only. Turn AI off for every opponent to invite.",
-                systemImage: "info.circle"
-            )
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            if draft.players > 2 {
+                Button(role: .destructive) {
+                    removeLastPlayer()
+                } label: {
+                    Label("Remove \(seatName(draft.players - 1))", systemImage: "person.badge.minus")
+                }
+                .accessibilityIdentifier("remove-local-player")
+            }
         }
-    }
-
-    private var humanOpponentSeats: [Int] {
-        (1..<draft.players).filter {
-            !draft.aiSeats.indices.contains($0) || !draft.aiSeats[$0]
-        }
-    }
-
-    private var allOpponentsAreHuman: Bool {
-        humanOpponentSeats.count == max(0, draft.players - 1)
-    }
-
-    private var inviteTitle: String {
-        draft.players == 2 ? "Invite Human via Game Center" : "Invite \(draft.players - 1) Humans via Game Center"
-    }
-
-    private var onlineDraft: GameSettings {
-        var settings = draft
-        settings.aiSeats = Array(repeating: false, count: settings.players)
-        settings.turnMemory = .off
-        return settings
+        .buttonStyle(.borderless)
     }
 
     private func aiBinding(for player: Int) -> Binding<Bool> {
@@ -208,8 +168,10 @@ struct GameSettingsView: View {
                 draft.aiSeats.indices.contains(player) ? draft.aiSeats[player] : false
             },
             set: { value in
-                while draft.aiSeats.count <= player { draft.aiSeats.append(false) }
-                draft.aiSeats[player] = value
+                var updated = draft
+                while updated.aiSeats.count <= player { updated.aiSeats.append(false) }
+                updated.aiSeats[player] = value
+                draft = updated
             }
         )
     }
@@ -220,11 +182,46 @@ struct GameSettingsView: View {
         for player in 1..<draft.players { draft.aiSeats[player] = true }
     }
 
+    private func addPlayer(isAI: Bool) {
+        guard draft.players < PlayerTheme.all.count else { return }
+        if !isAI, !isFullGameUnlocked {
+            onUnlock()
+            return
+        }
+        var updated = draft
+        let newPlayer = updated.players
+        while updated.aiSeats.count <= newPlayer { updated.aiSeats.append(true) }
+        updated.aiSeats[newPlayer] = isAI
+        updated.players += 1
+        draft = updated
+    }
+
+    private func removeLastPlayer() {
+        guard draft.players > 2 else { return }
+        var updated = draft
+        updated.players -= 1
+        if updated.aiSeats.count > updated.players {
+            updated.aiSeats.removeSubrange(updated.players...)
+        }
+        draft = updated
+    }
+
+    private func seatName(_ player: Int) -> String {
+        "Player \(player + 1)"
+    }
+
     private func seatLabel(_ player: Int) -> some View {
-        Label {
-            Text(PlayerTheme.all[player].name)
-        } icon: {
-            Circle().fill(PlayerTheme.all[player].color).frame(width: 10, height: 10)
+        HStack(spacing: 9) {
+            Circle()
+                .fill(PlayerTheme.all[player].color)
+                .frame(width: 11, height: 11)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(seatName(player))
+                    .font(.subheadline.weight(.semibold))
+                Text(PlayerTheme.all[player].name)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 }

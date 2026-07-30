@@ -77,12 +77,12 @@ struct GameScreen: View {
                     HStack {
                         Button(action: showOnlinePlay) {
                             HStack(spacing: 5) {
-                                Image(systemName: access.isUnlocked ? "person.2.fill" : "lock.fill")
-                                Text("GAMES")
+                                Image(systemName: access.isUnlocked ? "globe" : "lock.fill")
+                                Text("ONLINE")
                                     .font(.caption.weight(.bold))
                             }
                         }
-                        .accessibilityLabel("My Games")
+                        .accessibilityLabel("Online Games")
                         if store.isOnlineGame {
                             Menu {
                                 Button("Back to My Games", systemImage: "rectangle.portrait.and.arrow.right") {
@@ -100,7 +100,7 @@ struct GameScreen: View {
                             Button {
                                 presentedSheet = .settings
                             } label: {
-                                Label("New Game", systemImage: "slider.horizontal.3")
+                                Label("New Local Game", systemImage: "person.2")
                             }
                         }
                     }
@@ -113,8 +113,7 @@ struct GameScreen: View {
                         store: store,
                         isFullGameUnlocked: access.isUnlocked,
                         onStart: startLocalGame,
-                        onUnlock: showFullGame,
-                        onInvite: inviteFromCreateGame
+                        onUnlock: showFullGame
                     )
                 case .multiplayerHub:
                     MultiplayerHubView(
@@ -193,7 +192,7 @@ struct GameScreen: View {
                         players: 4,
                         localSeat: 0,
                         currentPlayer: 1,
-                        seatNames: ["You", "Jamie", "Morgan", nil]
+                        seatNames: ["You", "Jamie", "Morgan", "Sam"]
                     )
                     return
                 }
@@ -405,19 +404,6 @@ struct GameScreen: View {
                 return
             }
             presentedSheet = .multiplayerHub
-        }
-    }
-
-    private func inviteFromCreateGame(_ settings: GameSettings) {
-        presentedSheet = nil
-        Task {
-            await access.refreshEntitlement()
-            guard access.isUnlocked else {
-                showFullGame()
-                return
-            }
-            await Task.yield()
-            startOnlineSearch(settings)
         }
     }
 

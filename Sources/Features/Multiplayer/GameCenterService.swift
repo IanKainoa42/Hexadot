@@ -110,6 +110,17 @@ final class GameCenterService {
     }
 
     func open(_ match: GKTurnBasedMatch) async {
+        // Game Center includes placeholder participants while matchmaking is still in
+        // progress. Those are not players and must never become board colors. Keep the
+        // request in My Games until every requested participant is a real Game Center
+        // player; then the board's player count is the actual completed roster.
+        if isWaitingForPlayers(match) {
+            activeMatch = nil
+            statusMessage = "Finding players. The board will open when everyone joins."
+            await refreshMatches()
+            return
+        }
+
         activeMatch = match
         statusMessage = "Loading match…"
         do {
@@ -308,6 +319,13 @@ final class GameCenterService {
         match.currentParticipant?.player?.gamePlayerID == GKLocalPlayer.local.gamePlayerID
     }
 
+    private func isWaitingForPlayers(_ match: GKTurnBasedMatch) -> Bool {
+        guard match.status != .ended else { return false }
+        return match.status == .matching || match.participants.contains {
+            $0.status == .matching || $0.player == nil
+        }
+    }
+
     private func updateStatus(for match: GKTurnBasedMatch, localSeat: Int) {
         if match.status == .ended {
             statusMessage = "Match complete."
@@ -371,10 +389,11 @@ final class GameCenterService {
         let localParticipant = match.participants.first { $0.player?.gamePlayerID == localID }
         let opponents = match.participants.enumerated().compactMap { index, participant -> OnlineOpponentSummary? in
             guard participant.player?.gamePlayerID != localID else { return nil }
+            guard participant.status != .matching, participant.player != nil else { return nil }
             let playerID = participant.player?.gamePlayerID ?? "matching-\(id)-\(index)"
             let lastActive = recentPlayerActivity[playerID] ?? participant.lastTurnDate
             let isActiveNow = lastActive.map { Date().timeIntervalSince($0) < Self.activeNowInterval } ?? false
-            let name = participant.player?.displayName ?? (participant.status == .matching ? "Open seat" : "Opponent")
+            let name = participant.player?.displayName ?? "Opponent"
             return OnlineOpponentSummary(id: playerID, name: name, lastActive: lastActive, isActiveNow: isActiveNow)
         }
 

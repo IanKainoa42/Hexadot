@@ -125,12 +125,11 @@ struct MomentumBar: View {
 private extension PlayerScoreboard {
     func seatDetail(_ player: Int) -> String {
         if store.isOnlineGame {
-            if store.onlineLocalSeat == player { return "YOU" }
-            if store.isOpenOnlineSeat(player) { return "OPEN SEAT" }
-            return "GAME CENTER"
+            if store.onlineLocalSeat == player { return "ONLINE · YOU" }
+            return "ONLINE PERSON"
         }
-        if store.aiSeats.indices.contains(player), store.aiSeats[player] { return "AI" }
-        return "LOCAL"
+        if store.aiSeats.indices.contains(player), store.aiSeats[player] { return "COMPUTER (AI)" }
+        return player == 0 ? "LOCAL PERSON · YOU" : "LOCAL PERSON"
     }
 }
 
