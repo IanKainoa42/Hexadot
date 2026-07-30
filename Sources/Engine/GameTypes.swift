@@ -152,10 +152,10 @@ enum MomentumMove: String, CaseIterable, Identifiable, Codable, Sendable {
     var description: String {
         switch self {
         case .seed: "Drop one orb on an empty or your own hex."
-        case .catalyst: "BUILD — supercharge your hex straight to critical mass."
-        case .dampen: "EBB — freeze any loaded hex for three rounds."
-        case .siphon: "EBB — pull one orb off any loaded hex."
-        case .bulwark: "REDIRECT — wall an empty hex for three rounds."
+        case .catalyst: "Supercharge your hex straight to critical mass."
+        case .dampen: "Freeze any loaded hex for three rounds."
+        case .siphon: "Pull one orb off any loaded hex."
+        case .bulwark: "Wall an empty hex for three rounds."
         }
     }
 }

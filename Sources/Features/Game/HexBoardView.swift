@@ -221,6 +221,16 @@ struct HexBoardView: View {
     }
 }
 
+/// Flat-top cell geometry, in units of the hex circumradius.
+///
+/// Cells are flat-top (a vertex points left and right), which makes the *board* — itself a
+/// hexagon of hexagons — stand on vertical sides and read taller than it is wide. That is the
+/// shape a portrait phone has room for: at the same board width a flat-top layout buys a hex
+/// ~10% larger than the pointy-top one it replaced, because the horizontal column pitch drops
+/// from √3 to 1.5. Rotation is purely presentational — adjacency is axial and untouched.
+private let hexCellWidth: CGFloat = 2
+private let hexCellHeight: CGFloat = sqrt(3)
+
 private struct HexBoardLayout {
     let centers: [CGPoint]
     let radius: CGFloat
@@ -231,43 +241,49 @@ private struct HexBoardLayout {
             radius = 1
             return
         }
-        let raw = coordinates.map { coordinate in
-            CGPoint(
-                x: sqrt(3) * (CGFloat(coordinate.q) + CGFloat(coordinate.r) / 2),
-                y: 1.5 * CGFloat(coordinate.r)
-            )
-        }
+        let raw = coordinates.map(HexBoardLayout.rawPoint)
         let minX = raw.map(\.x).min() ?? 0
         let maxX = raw.map(\.x).max() ?? 0
         let minY = raw.map(\.y).min() ?? 0
         let maxY = raw.map(\.y).max() ?? 0
-        let spanX = maxX - minX + sqrt(3)
-        let spanY = maxY - minY + 2
+        let spanX = maxX - minX + hexCellWidth
+        let spanY = maxY - minY + hexCellHeight
         let available = CGSize(width: max(1, size.width - 16), height: max(1, size.height - 16))
         let computedRadius = max(3, min(available.width / spanX, available.height / spanY))
         radius = computedRadius
         let contentWidth = spanX * computedRadius
         let contentHeight = spanY * computedRadius
-        let offsetX = (size.width - contentWidth) / 2 + sqrt(3) * computedRadius / 2
-        let offsetY = (size.height - contentHeight) / 2 + computedRadius
+        let offsetX = (size.width - contentWidth) / 2 + hexCellWidth * computedRadius / 2
+        let offsetY = (size.height - contentHeight) / 2 + hexCellHeight * computedRadius / 2
         centers = raw.map { point in
             CGPoint(x: (point.x - minX) * computedRadius + offsetX, y: (point.y - minY) * computedRadius + offsetY)
         }
     }
 
+    /// Axial coordinate → unit-circumradius offset. The single source of the layout's
+    /// geometry: `init` and `aspectRatio(for:)` both run this same span math, one inside the
+    /// GeometryReader and one outside it, and a disagreement would sit the board off-centre.
+    static func rawPoint(_ coordinate: AxialCoordinate) -> CGPoint {
+        CGPoint(
+            x: 1.5 * CGFloat(coordinate.q),
+            y: sqrt(3) * (CGFloat(coordinate.r) + CGFloat(coordinate.q) / 2)
+        )
+    }
+
     static func aspectRatio(for coordinates: [AxialCoordinate]) -> CGFloat {
         guard !coordinates.isEmpty else { return 1 }
-        let rawX = coordinates.map { sqrt(3) * (CGFloat($0.q) + CGFloat($0.r) / 2) }
-        let rawY = coordinates.map { 1.5 * CGFloat($0.r) }
-        let width = (rawX.max() ?? 0) - (rawX.min() ?? 0) + sqrt(3)
-        let height = (rawY.max() ?? 0) - (rawY.min() ?? 0) + 2
+        let raw = coordinates.map(rawPoint)
+        let width = (raw.map(\.x).max() ?? 0) - (raw.map(\.x).min() ?? 0) + hexCellWidth
+        let height = (raw.map(\.y).max() ?? 0) - (raw.map(\.y).min() ?? 0) + hexCellHeight
         return width / height
     }
 
     static func hexPath(center: CGPoint, radius: CGFloat) -> Path {
         var path = Path()
         for corner in 0..<6 {
-            let angle = (Double(corner) * 60 - 90) * .pi / 180
+            // No -90° phase: the first vertex sits at 0°, pointing right, so the hex has flat
+            // top and bottom edges and the board it tiles stands on vertical sides.
+            let angle = Double(corner) * 60 * .pi / 180
             let point = CGPoint(x: center.x + cos(angle) * radius, y: center.y + sin(angle) * radius)
             corner == 0 ? path.move(to: point) : path.addLine(to: point)
         }
