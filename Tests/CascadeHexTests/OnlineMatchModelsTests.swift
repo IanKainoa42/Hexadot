@@ -31,6 +31,8 @@ final class OnlineMatchModelsTests: XCTestCase {
             playerCount: 4,
             phase: .waiting,
             currentPlayerName: "Morgan",
+            pendingPlayerCount: 0,
+            pendingPlayerNames: [],
             lastActivity: nil,
             result: nil
         )
@@ -46,6 +48,8 @@ final class OnlineMatchModelsTests: XCTestCase {
             playerCount: 2,
             phase: .finished,
             currentPlayerName: nil,
+            pendingPlayerCount: 0,
+            pendingPlayerNames: [],
             lastActivity: nil,
             result: "You won"
         )
@@ -53,20 +57,48 @@ final class OnlineMatchModelsTests: XCTestCase {
         XCTAssertEqual(summary.statusText, "You won")
     }
 
-    func testMatchingStatusCountsOnlyPeopleStillMissing() {
+    func testPendingInvitationStatusNamesThePersonWhoMustAccept() {
         let summary = OnlineMatchSummary(
             id: "match-4",
             opponents: [
                 OnlineOpponentSummary(id: "a", name: "Jamie", lastActive: nil, isActiveNow: false)
             ],
-            playerCount: 4,
+            playerCount: 2,
             phase: .matching,
             currentPlayerName: nil,
+            pendingPlayerCount: 1,
+            pendingPlayerNames: ["Jamie"],
             lastActivity: nil,
             result: nil
         )
 
         XCTAssertEqual(summary.title, "Jamie")
-        XCTAssertEqual(summary.statusText, "Finding 2 more players")
+        XCTAssertEqual(summary.statusText, "Waiting for Jamie to accept")
+    }
+
+    func testInviteCandidateNeverClaimsGeneralOnlinePresence() {
+        let candidate = OnlineInviteCandidate(
+            id: "player",
+            name: "Morgan",
+            source: .friend,
+            lastActive: nil,
+            isActiveNow: false,
+            hasActiveGameWithYou: false
+        )
+
+        XCTAssertEqual(candidate.activityText, "Game Center friend")
+    }
+
+    func testInviteCandidateShowsVerifiedSharedGameActivity() {
+        let candidate = OnlineInviteCandidate(
+            id: "player",
+            name: "Jamie",
+            source: .friend,
+            lastActive: Date(),
+            isActiveNow: true,
+            hasActiveGameWithYou: true
+        )
+
+        XCTAssertEqual(candidate.activityText, "Active in your game now")
     }
 }

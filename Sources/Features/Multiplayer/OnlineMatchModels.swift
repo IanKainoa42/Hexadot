@@ -1,5 +1,35 @@
 import Foundation
 
+enum OnlineFriendsAccessState: Equatable, Sendable {
+    case notDetermined
+    case authorized
+    case denied
+    case restricted
+}
+
+enum OnlineInviteCandidateSource: Equatable, Sendable {
+    case friend
+    case recentPlayer
+}
+
+struct OnlineInviteCandidate: Identifiable, Equatable, Sendable {
+    let id: String
+    let name: String
+    let source: OnlineInviteCandidateSource
+    let lastActive: Date?
+    let isActiveNow: Bool
+    let hasActiveGameWithYou: Bool
+
+    var activityText: String {
+        if isActiveNow { return "Active in your game now" }
+        if hasActiveGameWithYou { return "Already in a game with you" }
+        if let lastActive {
+            return "Played with you \(lastActive.formatted(.relative(presentation: .named)))"
+        }
+        return source == .friend ? "Game Center friend" : "Recent player"
+    }
+}
+
 enum OnlineMatchPhase: String, Codable, Sendable {
     case yourTurn
     case waiting
@@ -20,6 +50,8 @@ struct OnlineMatchSummary: Identifiable, Equatable, Sendable {
     let playerCount: Int
     let phase: OnlineMatchPhase
     let currentPlayerName: String?
+    let pendingPlayerCount: Int
+    let pendingPlayerNames: [String]
     let lastActivity: Date?
     let result: String?
 
@@ -36,10 +68,13 @@ struct OnlineMatchSummary: Identifiable, Equatable, Sendable {
         case .yourTurn: "Your move"
         case .waiting: currentPlayerName.map { "Waiting for \($0)" } ?? "Waiting for opponent"
         case .matching:
-            {
-                let remaining = max(1, playerCount - opponents.count - 1)
-                return remaining == 1 ? "Finding 1 more player" : "Finding \(remaining) more players"
-            }()
+            if pendingPlayerCount == 1, let name = pendingPlayerNames.first {
+                "Waiting for \(name) to accept"
+            } else if pendingPlayerCount == 1 {
+                "Waiting for 1 invited player"
+            } else {
+                "Waiting for \(pendingPlayerCount) invited players"
+            }
         case .finished: result ?? "Game finished"
         }
     }

@@ -12,6 +12,10 @@ final class GameCenterService {
     private(set) var matches: [OnlineMatchSummary] = []
     private(set) var isLoadingMatches = false
     private(set) var matchListError: String?
+    private(set) var inviteCandidates: [OnlineInviteCandidate] = []
+    private(set) var isLoadingInviteCandidates = false
+    private(set) var inviteCandidatesError: String?
+    private(set) var friendsAccessState: OnlineFriendsAccessState = .notDetermined
     private(set) var chatMessagesByMatchID: [String: [OnlineChatMessage]] = [:]
     /// Bumped every time an authentication attempt finishes (success or failure) so the
     /// UI can react to the *result* instead of reading a stale status synchronously.
@@ -19,17 +23,18 @@ final class GameCenterService {
 
     private weak var store: GameStore?
     private let listener = TurnBasedEventListener()
-    private let matchmakerDelegate = TurnBasedMatchmakerDelegate()
     private(set) var isAuthenticating = false
     private var loadedMatches: [String: GKTurnBasedMatch] = [:]
     private var recentPlayerActivity: [String: Date] = [:]
+    private var invitePlayersByID: [String: GKPlayer] = [:]
+    private var friendPlayerIDs: Set<String> = []
 
     private static let chatDefaultsPrefix = "hexadot.online-chat."
+    private static let pendingSettingsDefaultsPrefix = "hexadot.pending-online-settings."
     private static let activeNowInterval: TimeInterval = 120
 
     init() {
         listener.service = self
-        matchmakerDelegate.service = self
 #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-preview-multiplayer-hub") {
             configurePreviewState()
@@ -72,6 +77,7 @@ final class GameCenterService {
                         ? "Multiplayer is restricted for this Game Center account."
                         : "Game Center ready."
                     await self.refreshMatches()
+                    await self.refreshInviteCandidates()
                 } else {
                     // Prefer a plain-language, actionable prompt over the raw GameKit error
                     // ("…local player has not been authenticated"), which reads as a dead end.
@@ -82,31 +88,99 @@ final class GameCenterService {
         }
     }
 
-    /// Presents Apple's matchmaker **modally**. `GKTurnBasedMatchmakerViewController` serves its
-    /// content from an out-of-process GameKit UI service and only attaches that content when it is
-    /// presented, not when it is embedded as a child view controller — wrapping it in a
-    /// `UIViewControllerRepresentable` inside a SwiftUI `.sheet` renders an empty container.
-    ///
-    /// `players` is applied as both the minimum and the maximum. The request used to ask
-    /// for 2...4 with no way for the player to say which they wanted, so every match could
-    /// fill to four and a one-on-one game was unreachable. An exact count may take longer
-    /// to auto-match — it cannot settle for fewer — but it gives the seat count the player
-    /// actually chose.
-    func presentMatchmaker(players: Int = 2) {
-        let seats = min(max(players, 2), 4)
+    /// Creates an invitation-only turn-based match with the named Game Center players.
+    /// A non-nil `recipients` list explicitly disables Game Center automatch, so no
+    /// stranger can fill a slot. The board remains closed until every recipient accepts.
+    func invitePlayers(recipientIDs: [String], settings: GameSettings) async throws {
+        let uniqueIDs = Array(Set(recipientIDs))
+        guard (1...3).contains(uniqueIDs.count) else {
+            throw GameCenterError.invalidInvitationCount
+        }
+        let recipients = uniqueIDs.compactMap { invitePlayersByID[$0] }
+        guard recipients.count == uniqueIDs.count else {
+            throw GameCenterError.invitedPlayerUnavailable
+        }
+
         let request = GKMatchRequest()
-        request.minPlayers = seats
-        request.maxPlayers = seats
-        let controller = GKTurnBasedMatchmakerViewController(matchRequest: request)
-        controller.turnBasedMatchmakerDelegate = matchmakerDelegate
-        // My Games is now the single place to resume, chat, resign, and remove games.
-        // Keep Apple's sheet focused on finding the exact new match the player requested.
-        controller.showExistingMatches = false
-        present(controller)
+        request.recipients = recipients
+        request.minPlayers = recipients.count + 1
+        request.maxPlayers = recipients.count + 1
+        request.defaultNumberOfPlayers = recipients.count + 1
+        request.inviteMessage = "Join my private Hexadot game."
+
+        let match = try await findMatch(request: request)
+        savePendingSettings(settings, for: match.matchID)
+        loadedMatches[match.matchID] = match
+
+        if isWaitingForPlayers(match) {
+            let names = recipients.map(\.displayName)
+            statusMessage = names.count == 1
+                ? "Invitation sent to \(names[0]). The board will wait for them."
+                : "Invitations sent. The board will wait for everyone."
+            await refreshMatches()
+        } else {
+            await open(match)
+        }
     }
 
-    fileprivate func dismissMatchmaker(_ controller: GKTurnBasedMatchmakerViewController) {
-        controller.dismiss(animated: true)
+    func refreshInviteCandidates(requestFriendsAccess: Bool = false) async {
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-preview-multiplayer-hub") { return }
+#endif
+        guard canPlayOnline else {
+            inviteCandidates = []
+            return
+        }
+
+        isLoadingInviteCandidates = true
+        inviteCandidatesError = nil
+        defer { isLoadingInviteCandidates = false }
+
+        var recentPlayers: [GKPlayer] = []
+        var friendPlayers: [GKPlayer] = []
+        var firstError: (any Error)?
+
+        do {
+            recentPlayers = try await loadRecentPlayers()
+        } catch {
+            firstError = error
+        }
+
+        do {
+            let status = try await loadFriendsAuthorizationStatus()
+            friendsAccessState = onlineFriendsAccessState(status)
+            if status == .authorized || requestFriendsAccess {
+                friendPlayers = try await loadFriends()
+                friendsAccessState = .authorized
+            }
+        } catch {
+            firstError = firstError ?? error
+            if requestFriendsAccess {
+                friendsAccessState = (try? await loadFriendsAuthorizationStatus())
+                    .map(onlineFriendsAccessState) ?? friendsAccessState
+            }
+        }
+
+        friendPlayerIDs = Set(friendPlayers.map(\.gamePlayerID))
+        invitePlayersByID = [:]
+        for player in recentPlayers + friendPlayers {
+            invitePlayersByID[player.gamePlayerID] = player
+        }
+        rebuildInviteCandidates()
+
+        if inviteCandidates.isEmpty, let firstError {
+            inviteCandidatesError = firstError.localizedDescription
+        }
+    }
+
+    /// Opens Apple's authoritative Game Center dashboard, where the player can manage
+    /// friends and see their Game Center activity.
+    func showFriendsAndActivity() {
+        guard canPlayOnline else {
+            statusMessage = "Sign in to Game Center to view friends and activity."
+            return
+        }
+        GKAccessPoint.shared.trigger(state: .dashboard) {}
     }
 
     func open(_ match: GKTurnBasedMatch) async {
@@ -116,7 +190,7 @@ final class GameCenterService {
         // player; then the board's player count is the actual completed roster.
         if isWaitingForPlayers(match) {
             activeMatch = nil
-            statusMessage = "Finding players. The board will open when everyone joins."
+            statusMessage = "Waiting for invited players. The board will open when everyone accepts."
             await refreshMatches()
             return
         }
@@ -136,6 +210,15 @@ final class GameCenterService {
                 }
                 store?.applyOnline(snapshot: snapshot, localSeat: localSeat, seatNames: seatNames)
             } else {
+                guard isLocalPlayersTurn(in: match) else {
+                    activeMatch = nil
+                    statusMessage = "Everyone joined. Waiting for the host to start the board."
+                    await refreshMatches()
+                    return
+                }
+                if let pendingSettings = pendingSettings(for: match.matchID) {
+                    store?.settings = pendingSettings
+                }
                 let players = max(2, min(4, match.participants.count))
                 let currentSeat = currentParticipantIndex(in: match) ?? 0
                 store?.startOnlineMatch(
@@ -146,6 +229,7 @@ final class GameCenterService {
                 )
                 if isLocalPlayersTurn(in: match), let snapshot = store?.onlineSnapshot() {
                     try await match.saveCurrentTurn(withMatch: try encode(snapshot))
+                    removePendingSettings(for: match.matchID)
                 }
             }
             updateStatus(for: match, localSeat: localSeat)
@@ -188,6 +272,7 @@ final class GameCenterService {
             let loaded = try await loadMatches()
             loadedMatches = Dictionary(uniqueKeysWithValues: loaded.map { ($0.matchID, $0) })
             matches = loaded.compactMap(makeSummary).sorted(by: matchSort)
+            rebuildInviteCandidates()
         } catch {
             matchListError = error.localizedDescription
         }
@@ -258,6 +343,7 @@ final class GameCenterService {
         }
         loadedMatches[matchID] = nil
         matches.removeAll { $0.id == matchID }
+        removePendingSettings(for: matchID)
         chatMessagesByMatchID[matchID] = nil
         UserDefaults.standard.removeObject(forKey: Self.chatDefaultsPrefix + matchID)
     }
@@ -322,7 +408,7 @@ final class GameCenterService {
     private func isWaitingForPlayers(_ match: GKTurnBasedMatch) -> Bool {
         guard match.status != .ended else { return false }
         return match.status == .matching || match.participants.contains {
-            $0.status == .matching || $0.player == nil
+            $0.status == .matching || $0.status == .invited || $0.player == nil
         }
     }
 
@@ -347,7 +433,7 @@ final class GameCenterService {
             if let name = participant.player?.displayName, !name.isEmpty {
                 return name
             }
-            if participant.status == .matching { return nil }
+            if participant.status == .matching || participant.status == .invited { return nil }
             return "Game Center player"
         }
     }
@@ -369,6 +455,105 @@ final class GameCenterService {
             }
         }
         return box.value
+    }
+
+    private func findMatch(request: GKMatchRequest) async throws -> GKTurnBasedMatch {
+        let box: UncheckedSendableBox<GKTurnBasedMatch> = try await withCheckedThrowingContinuation { continuation in
+            GKTurnBasedMatch.find(for: request) { match, error in
+                if let error { continuation.resume(throwing: error) }
+                else if let match { continuation.resume(returning: UncheckedSendableBox(value: match)) }
+                else { continuation.resume(throwing: GameCenterError.matchNotFound) }
+            }
+        }
+        return box.value
+    }
+
+    private func loadRecentPlayers() async throws -> [GKPlayer] {
+        let box: UncheckedSendableBox<[GKPlayer]> = try await withCheckedThrowingContinuation { continuation in
+            GKLocalPlayer.local.loadRecentPlayers { players, error in
+                if let error { continuation.resume(throwing: error) }
+                else { continuation.resume(returning: UncheckedSendableBox(value: players ?? [])) }
+            }
+        }
+        return box.value
+    }
+
+    private func loadFriendsAuthorizationStatus() async throws -> GKFriendsAuthorizationStatus {
+        try await withCheckedThrowingContinuation { continuation in
+            GKLocalPlayer.local.loadFriendsAuthorizationStatus { status, error in
+                if let error { continuation.resume(throwing: error) }
+                else { continuation.resume(returning: status) }
+            }
+        }
+    }
+
+    private func loadFriends() async throws -> [GKPlayer] {
+        let box: UncheckedSendableBox<[GKPlayer]> = try await withCheckedThrowingContinuation { continuation in
+            GKLocalPlayer.local.loadFriends { players, error in
+                if let error { continuation.resume(throwing: error) }
+                else { continuation.resume(returning: UncheckedSendableBox(value: players ?? [])) }
+            }
+        }
+        return box.value
+    }
+
+    private func onlineFriendsAccessState(_ status: GKFriendsAuthorizationStatus) -> OnlineFriendsAccessState {
+        switch status {
+        case .notDetermined: .notDetermined
+        case .authorized: .authorized
+        case .denied: .denied
+        case .restricted: .restricted
+        @unknown default: .restricted
+        }
+    }
+
+    private func rebuildInviteCandidates() {
+        let now = Date()
+        inviteCandidates = invitePlayersByID.values.map { player in
+            let id = player.gamePlayerID
+            let sharedParticipants = loadedMatches.values.flatMap { match in
+                match.participants.filter { $0.player?.gamePlayerID == id }
+            }
+            let lastActive = ([recentPlayerActivity[id]] + sharedParticipants.map(\.lastTurnDate))
+                .compactMap { $0 }
+                .max()
+            let hasActiveGame = loadedMatches.values.contains { match in
+                guard match.status != .ended else { return false }
+                return match.participants.contains {
+                    $0.player?.gamePlayerID == id && $0.status != .done && $0.status != .declined
+                }
+            }
+            return OnlineInviteCandidate(
+                id: id,
+                name: player.displayName,
+                source: friendPlayerIDs.contains(id) ? .friend : .recentPlayer,
+                lastActive: lastActive,
+                isActiveNow: lastActive.map { now.timeIntervalSince($0) < Self.activeNowInterval } ?? false,
+                hasActiveGameWithYou: hasActiveGame
+            )
+        }
+        .sorted { lhs, rhs in
+            if lhs.isActiveNow != rhs.isActiveNow { return lhs.isActiveNow }
+            if lhs.hasActiveGameWithYou != rhs.hasActiveGameWithYou { return lhs.hasActiveGameWithYou }
+            if lhs.source != rhs.source { return lhs.source == .friend }
+            return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+        }
+    }
+
+    private func savePendingSettings(_ settings: GameSettings, for matchID: String) {
+        guard let data = try? JSONEncoder().encode(settings) else { return }
+        UserDefaults.standard.set(data, forKey: Self.pendingSettingsDefaultsPrefix + matchID)
+    }
+
+    private func pendingSettings(for matchID: String) -> GameSettings? {
+        guard let data = UserDefaults.standard.data(
+            forKey: Self.pendingSettingsDefaultsPrefix + matchID
+        ) else { return nil }
+        return try? JSONDecoder().decode(GameSettings.self, from: data)
+    }
+
+    private func removePendingSettings(for matchID: String) {
+        UserDefaults.standard.removeObject(forKey: Self.pendingSettingsDefaultsPrefix + matchID)
     }
 
     private func match(for id: String) async throws -> GKTurnBasedMatch {
@@ -396,11 +581,15 @@ final class GameCenterService {
             let name = participant.player?.displayName ?? "Opponent"
             return OnlineOpponentSummary(id: playerID, name: name, lastActive: lastActive, isActiveNow: isActiveNow)
         }
+        let pendingParticipants = match.participants.filter {
+            $0.status == .matching || $0.status == .invited || $0.player == nil
+        }
+        let pendingPlayerNames = pendingParticipants.compactMap(\.player?.displayName)
 
         let phase: OnlineMatchPhase
         if match.status == .ended || localParticipant?.status == .done {
             phase = .finished
-        } else if match.status == .matching || match.participants.contains(where: { $0.status == .matching }) {
+        } else if match.status == .matching || !pendingParticipants.isEmpty {
             phase = .matching
         } else if match.currentParticipant?.player?.gamePlayerID == localID {
             phase = .yourTurn
@@ -424,6 +613,8 @@ final class GameCenterService {
             playerCount: match.participants.count,
             phase: phase,
             currentPlayerName: match.currentParticipant?.player?.displayName,
+            pendingPlayerCount: pendingParticipants.count,
+            pendingPlayerNames: pendingPlayerNames,
             lastActivity: match.participants.compactMap(\.lastTurnDate).max() ?? match.creationDate,
             result: result
         )
@@ -556,6 +747,8 @@ final class GameCenterService {
                 playerCount: 2,
                 phase: .yourTurn,
                 currentPlayerName: GKLocalPlayer.local.displayName,
+                pendingPlayerCount: 0,
+                pendingPlayerNames: [],
                 lastActivity: now.addingTimeInterval(-28),
                 result: nil
             ),
@@ -565,7 +758,23 @@ final class GameCenterService {
                 playerCount: 2,
                 phase: .waiting,
                 currentPlayerName: "Morgan",
+                pendingPlayerCount: 0,
+                pendingPlayerNames: [],
                 lastActivity: now.addingTimeInterval(-780),
+                result: nil
+            ),
+            OnlineMatchSummary(
+                id: "preview-invited",
+                opponents: [
+                    OnlineOpponentSummary(id: "riley", name: "Riley", lastActive: nil, isActiveNow: false),
+                    OnlineOpponentSummary(id: "drew", name: "Drew", lastActive: nil, isActiveNow: false)
+                ],
+                playerCount: 3,
+                phase: .matching,
+                currentPlayerName: nil,
+                pendingPlayerCount: 2,
+                pendingPlayerNames: ["Riley", "Drew"],
+                lastActivity: now.addingTimeInterval(-180),
                 result: nil
             ),
             OnlineMatchSummary(
@@ -574,8 +783,37 @@ final class GameCenterService {
                 playerCount: 2,
                 phase: .finished,
                 currentPlayerName: nil,
+                pendingPlayerCount: 0,
+                pendingPlayerNames: [],
                 lastActivity: now.addingTimeInterval(-86_400),
                 result: "You won"
+            )
+        ]
+        friendsAccessState = .authorized
+        inviteCandidates = [
+            OnlineInviteCandidate(
+                id: "jamie",
+                name: "Jamie",
+                source: .friend,
+                lastActive: now.addingTimeInterval(-28),
+                isActiveNow: true,
+                hasActiveGameWithYou: true
+            ),
+            OnlineInviteCandidate(
+                id: "morgan",
+                name: "Morgan",
+                source: .friend,
+                lastActive: now.addingTimeInterval(-780),
+                isActiveNow: false,
+                hasActiveGameWithYou: true
+            ),
+            OnlineInviteCandidate(
+                id: "sam",
+                name: "Sam",
+                source: .recentPlayer,
+                lastActive: now.addingTimeInterval(-86_400),
+                isActiveNow: false,
+                hasActiveGameWithYou: false
             )
         ]
         chatMessagesByMatchID["preview-your-turn"] = [
@@ -641,6 +879,8 @@ private enum GameCenterError: LocalizedError {
     case incompatibleMatch
     case matchDataTooLarge
     case matchNotFound
+    case invalidInvitationCount
+    case invitedPlayerUnavailable
 
     var errorDescription: String? {
         switch self {
@@ -648,33 +888,9 @@ private enum GameCenterError: LocalizedError {
         case .incompatibleMatch: "This match was created by an incompatible version of hexadot."
         case .matchDataTooLarge: "The match state is too large to send through Game Center."
         case .matchNotFound: "This Game Center match is no longer available."
+        case .invalidInvitationCount: "Choose between one and three people to invite."
+        case .invitedPlayerUnavailable:
+            "One of those players is no longer available. Refresh the player list and try again."
         }
-    }
-}
-
-/// Retained by `GameCenterService` — `GKTurnBasedMatchmakerViewController` holds its delegate
-/// weakly, and with the matchmaker presented directly there is no SwiftUI coordinator to own it.
-@MainActor
-private final class TurnBasedMatchmakerDelegate: NSObject, @preconcurrency GKTurnBasedMatchmakerViewControllerDelegate {
-    weak var service: GameCenterService?
-
-    func turnBasedMatchmakerViewControllerWasCancelled(_ viewController: GKTurnBasedMatchmakerViewController) {
-        service?.dismissMatchmaker(viewController)
-    }
-
-    func turnBasedMatchmakerViewController(
-        _ viewController: GKTurnBasedMatchmakerViewController,
-        didFailWithError error: any Error
-    ) {
-        service?.report(error: error)
-        service?.dismissMatchmaker(viewController)
-    }
-
-    func turnBasedMatchmakerViewController(
-        _ viewController: GKTurnBasedMatchmakerViewController,
-        didFind match: GKTurnBasedMatch
-    ) {
-        service?.dismissMatchmaker(viewController)
-        Task { [weak service] in await service?.open(match) }
     }
 }

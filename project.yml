@@ -8,7 +8,7 @@ settings:
     SWIFT_VERSION: "6.0"
     DEVELOPMENT_TEAM: WC46K49VFA
     MARKETING_VERSION: "1.1"
-    CURRENT_PROJECT_VERSION: "22"
+    CURRENT_PROJECT_VERSION: "23"
     GENERATE_INFOPLIST_FILE: YES
 targets:
   CascadeHex:
@@ -26,6 +26,7 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: hexadot
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.strategy-games
+        INFOPLIST_KEY_NSGKFriendListUsageDescription: Hexadot uses your Game Center friends list so you can choose exactly who to invite to a private game.
         INFOPLIST_KEY_NSMotionUsageDescription: Tilting your device adds a subtle depth effect to the game pieces.
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

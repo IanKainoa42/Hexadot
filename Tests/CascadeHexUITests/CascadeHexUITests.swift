@@ -57,18 +57,28 @@ final class CascadeHexUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.navigationBars["My Games"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Find 1 Online Opponent"].exists)
-        let opponentStepper = app.steppers["online-opponent-stepper"]
-        XCTAssertTrue(opponentStepper.exists)
-        XCTAssertEqual(opponentStepper.value as? String, "1")
-        XCTAssertTrue(app.buttons["Jamie, Your move, Active now"].exists)
+        XCTAssertTrue(app.buttons["game-center-friends-activity"].exists)
+        XCTAssertTrue(app.buttons["invite-player-jamie"].exists)
+        XCTAssertTrue(app.buttons["invite-player-morgan"].exists)
+        XCTAssertTrue(app.buttons["Jamie, Your move, Active in your game now"].exists)
+        XCTAssertTrue(
+            app.staticTexts[
+                "The board stays closed until every invited person accepts."
+            ].exists
+        )
 
-        app.buttons["online-opponent-stepper-Increment"].tap()
-        XCTAssertEqual(opponentStepper.value as? String, "2")
-        XCTAssertTrue(app.buttons["Find 2 Online Opponents"].waitForExistence(timeout: 2))
-        app.buttons["online-opponent-stepper-Decrement"].tap()
-        XCTAssertEqual(opponentStepper.value as? String, "1")
+        app.buttons["invite-player-morgan"].tap()
+        XCTAssertTrue(app.buttons["Invite Morgan"].waitForExistence(timeout: 2))
+        app.buttons["invite-player-sam"].tap()
+        XCTAssertTrue(app.buttons["Send Invites to 2 People"].waitForExistence(timeout: 2))
 
+        app.swipeUp()
+        let pendingInvitation = app.buttons["online-match-preview-invited"]
+        XCTAssertTrue(pendingInvitation.waitForExistence(timeout: 2))
+        XCTAssertTrue(pendingInvitation.label.contains("Waiting for 2 invited players"))
+        XCTAssertTrue(pendingInvitation.label.contains("Board locked until everyone accepts"))
+
+        app.swipeDown()
         app.buttons["Chat with Jamie"].tap()
         XCTAssertTrue(app.navigationBars["Jamie"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.staticTexts["Nice cascade. I almost missed that corner."].exists)

@@ -19,10 +19,6 @@ struct GameScreen: View {
     @State private var hasActiveGame = false
     @State private var didPrepareAccess = false
     @State private var gameCenterMessage: String?
-    @State private var pendingOnline = false
-    /// Seat count chosen in the online setup sheet, held across the async authentication
-    /// hop so the matchmaker still asks for the right number after a sign-in round trip.
-    @State private var pendingOnlinePlayers = 2
     @State private var chatDestination: ChatDestination?
     @State private var isConfirmingActiveResign = false
     @Environment(\.openURL) private var openURL
@@ -119,7 +115,7 @@ struct GameScreen: View {
                     MultiplayerHubView(
                         gameCenter: gameCenter,
                         defaultSettings: store.settings,
-                        onFindMatch: startOnlineSearch,
+                        onInvitePlayers: inviteOnlinePlayers,
                         onOpenMatch: openOnlineMatch
                     )
                 case .fullGame:
@@ -160,9 +156,6 @@ struct GameScreen: View {
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("This counts as a loss and removes you from active play.")
-            }
-            .onChange(of: gameCenter.authResolvedToken) {
-                resolvePendingOnline()
             }
             .sensoryFeedback(.impact, trigger: store.hapticTrigger)
             .task {
@@ -276,7 +269,11 @@ struct GameScreen: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(summary?.title ?? "Online match")
                         .font(.subheadline.bold())
-                    Text(summary?.opponents.contains(where: \.isActiveNow) == true ? "Active now" : gameCenter.statusMessage)
+                    Text(
+                        summary?.opponents.contains(where: \.isActiveNow) == true
+                            ? "Active in your game now"
+                            : gameCenter.statusMessage
+                    )
                         .font(.caption)
                         .foregroundStyle(AppTheme.muted)
                         .lineLimit(1)
@@ -394,7 +391,7 @@ struct GameScreen: View {
         }
     }
 
-    /// My Games is the online home: existing matches, exact seat-count matchmaking,
+    /// My Games is the online home: existing matches, private player invitations,
     /// chat, and resign/remove controls all live there.
     private func showOnlinePlay() {
         Task {
@@ -407,13 +404,9 @@ struct GameScreen: View {
         }
     }
 
-    /// Step two: the chosen settings become the store's, so the snapshot this device
-    /// writes on the first turn carries them to everyone else. Then authenticate and
-    /// hand off to Apple's matchmaker.
-    private func startOnlineSearch(_ settings: GameSettings) {
+    private func inviteOnlinePlayers(_ settings: GameSettings, recipientIDs: [String]) async throws {
         store.settings = settings
-        pendingOnlinePlayers = settings.players
-        presentMatchmakerOrAuthenticate()
+        try await gameCenter.invitePlayers(recipientIDs: recipientIDs, settings: settings)
     }
 
     private func openOnlineMatch(_ matchID: String) {
@@ -433,35 +426,6 @@ struct GameScreen: View {
         }
     }
 
-    private func presentMatchmakerOrAuthenticate() {
-        if gameCenter.canPlayOnline {
-            gameCenter.presentMatchmaker(players: pendingOnlinePlayers)
-            return
-        }
-        // Not signed in. Kick off (or retry) authentication. GameKit only presents its
-        // sign-in UI on the first attempt; re-calling after a failure won't re-invoke the
-        // handler, so we must not wait forever on it.
-        let alreadyResolved = gameCenter.authResolvedToken > 0
-        pendingOnline = true
-        gameCenter.authenticate()
-        if alreadyResolved {
-            // A prior attempt already finished without access — guide the user now
-            // instead of hanging on a callback that won't fire again.
-            resolvePendingOnline()
-        }
-        // Otherwise the very first attempt is still in flight; .onChange(authResolvedToken)
-        // will present the matchmaker on success or show guidance on failure.
-    }
-
-    private func resolvePendingOnline() {
-        guard pendingOnline else { return }
-        pendingOnline = false
-        if gameCenter.canPlayOnline {
-            gameCenter.presentMatchmaker(players: pendingOnlinePlayers)
-        } else {
-            gameCenterMessage = gameCenter.statusMessage
-        }
-    }
 }
 
 #Preview("iPhone") {
