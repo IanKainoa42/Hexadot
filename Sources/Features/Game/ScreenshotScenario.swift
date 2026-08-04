@@ -159,7 +159,6 @@ enum ScreenshotSeedBuilder {
         GameSettings(
             players: 2,
             boardSize: .large,
-            captureMode: .clash,
             terrain: .normal,
             speed: .normal,
             hintsEnabled: false,
@@ -168,14 +167,12 @@ enum ScreenshotSeedBuilder {
         )
     }
 
-    /// Stable terrain + instant capture. Both ship as options, and together they
-    /// keep every hex on the board: `stable` never collapses a cracked hex, and
-    /// `instant` resolves games in ~160 turns instead of ~470, so the board stays
-    /// dense instead of grinding down to a handful of survivors.
+    /// Stable terrain keeps every hex on the board: `stable` never collapses a
+    /// cracked hex, so the board stays dense instead of grinding down to a handful
+    /// of survivors. Games resolve in ~160 turns.
     private static func fullBoardSettings() -> GameSettings {
         var settings = baseSettings()
         settings.terrain = .stable
-        settings.captureMode = .instant
         return settings
     }
 }
@@ -253,8 +250,7 @@ private struct ScenarioSim {
         let result = CascadeEngine.resolve(
             cells: &cells,
             adjacency: adjacency,
-            crackLimit: settings.terrain.crackLimit,
-            captureMode: settings.captureMode
+            crackLimit: settings.terrain.crackLimit
         )
         lastChain = result.chain
         if result.chain > 0 {
@@ -302,8 +298,7 @@ private struct ScenarioSim {
             _ = CascadeEngine.resolve(
                 cells: &simulation,
                 adjacency: adjacency,
-                crackLimit: settings.terrain.crackLimit,
-                captureMode: settings.captureMode
+                crackLimit: settings.terrain.crackLimit
             )
             var mine = 0
             var others = 0
@@ -338,8 +333,7 @@ private struct ScenarioSim {
         return CascadeEngine.resolve(
             cells: &simulation,
             adjacency: adjacency,
-            crackLimit: settings.terrain.crackLimit,
-            captureMode: settings.captureMode
+            crackLimit: settings.terrain.crackLimit
         )
     }
 

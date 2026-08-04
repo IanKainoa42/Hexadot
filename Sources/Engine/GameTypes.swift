@@ -16,14 +16,6 @@ struct CascadeCell: Equatable, Codable, Sendable {
     static let empty = CascadeCell(owner: nil)
 }
 
-enum CaptureMode: String, CaseIterable, Identifiable, Codable, Sendable {
-    case clash
-    case instant
-
-    var id: Self { self }
-    var title: String { rawValue.capitalized }
-}
-
 enum BoardSize: String, CaseIterable, Identifiable, Codable, Sendable {
     case small
     case medium
@@ -163,7 +155,6 @@ enum MomentumMove: String, CaseIterable, Identifiable, Codable, Sendable {
 struct GameSettings: Equatable, Codable, Sendable {
     var players = 2
     var boardSize = BoardSize.small
-    var captureMode = CaptureMode.instant
     var terrain = TerrainMode.normal
     var speed = GameSpeed.calm
     var hintsEnabled = false

@@ -16,26 +16,23 @@ final class OnlineSettingsTests: XCTestCase {
         return store
     }
 
-    /// Board, capture, and terrain are the rules of the match: they must come off the wire.
+    /// Board and terrain are the rules of the match: they must come off the wire.
     func testMatchRulesComeFromTheSnapshot() throws {
         let host = snapshotStore()
         var hostSettings = GameSettings()
         hostSettings.players = 2
         hostSettings.aiSeats = [false, false]
         hostSettings.boardSize = BoardSize.allCases.last!
-        hostSettings.captureMode = .instant
         hostSettings.terrain = TerrainMode.allCases.last!
         host.newGame(settings: hostSettings)
         let snapshot = try XCTUnwrap(host.onlineSnapshot())
 
         let joiner = snapshotStore()
         joiner.settings.boardSize = BoardSize.allCases.first!
-        joiner.settings.captureMode = .clash
         joiner.settings.terrain = TerrainMode.allCases.first!
         joiner.applyOnline(snapshot: snapshot, localSeat: 1)
 
         XCTAssertEqual(joiner.settings.boardSize, hostSettings.boardSize)
-        XCTAssertEqual(joiner.settings.captureMode, .instant)
         XCTAssertEqual(joiner.settings.terrain, hostSettings.terrain)
     }
 

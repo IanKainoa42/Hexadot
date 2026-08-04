@@ -170,7 +170,7 @@ struct RulesView: View {
                     "Be the last color with orbs.",
                     "Tap an empty hex or one of your own to add an orb.",
                     "A hex bursts when its orb count reaches its number of open neighbors.",
-                    "Clash mode compares the combined arriving force against the defender; Instant mode captures outright.",
+                    "When orbs burst into a neighbor, the strongest arriving force captures it.",
                     "Repeated bursts crack terrain until a hex collapses into a void."
                 ])
             }
@@ -180,7 +180,7 @@ struct RulesView: View {
                 RuleList(items: [
                     "Own the rim first: edge hexes burst more cheaply.",
                     "Prime clusters to one short of critical, then trigger where they touch the enemy.",
-                    "In Clash mode, combine force from several sides to overpower a large stack.",
+                    "Combine force from several sides to overpower a large stack.",
                     "Turn on Hint to highlight the strongest Seed move."
                 ])
             }

@@ -50,7 +50,6 @@ enum CascadeEngine {
         cells: inout [CascadeCell],
         adjacency: [[Int]],
         crackLimit: Int,
-        captureMode: CaptureMode,
         exploding: [Int]
     ) -> Int {
         var incoming: [Int: [Int: Int]] = [:]
@@ -83,36 +82,11 @@ enum CascadeEngine {
                 continue
             }
 
-            switch captureMode {
-            case .instant:
-                let winner = forces.sorted { lhs, rhs in
-                    lhs.value == rhs.value ? lhs.key < rhs.key : lhs.value > rhs.value
-                }.first
-                cells[index].count += forces.values.reduce(0, +)
-                cells[index].owner = winner?.key
-            case .clash:
-                var occupantCount = cells[index].count
-                var occupantOwner = cells[index].owner
-                for owner in forces.keys.sorted() {
-                    let force = forces[owner, default: 0]
-                    if occupantCount == 0 || occupantOwner == nil {
-                        occupantOwner = owner
-                        occupantCount = force
-                    } else if owner == occupantOwner {
-                        occupantCount += force
-                    } else if force > occupantCount {
-                        occupantOwner = owner
-                        occupantCount = force - occupantCount
-                    } else if force == occupantCount {
-                        occupantOwner = nil
-                        occupantCount = 0
-                    } else {
-                        occupantCount -= force
-                    }
-                }
-                cells[index].count = occupantCount
-                cells[index].owner = occupantCount > 0 ? occupantOwner : nil
-            }
+            let winner = forces.sorted { lhs, rhs in
+                lhs.value == rhs.value ? lhs.key < rhs.key : lhs.value > rhs.value
+            }.first
+            cells[index].count += forces.values.reduce(0, +)
+            cells[index].owner = winner?.key
         }
         return collapses
     }
@@ -121,7 +95,6 @@ enum CascadeEngine {
         cells: inout [CascadeCell],
         adjacency: [[Int]],
         crackLimit: Int,
-        captureMode: CaptureMode,
         guardLimit: Int = 200_000
     ) -> WaveResult {
         var result = WaveResult()
@@ -136,7 +109,6 @@ enum CascadeEngine {
                 cells: &cells,
                 adjacency: adjacency,
                 crackLimit: crackLimit,
-                captureMode: captureMode,
                 exploding: exploding
             )
         }

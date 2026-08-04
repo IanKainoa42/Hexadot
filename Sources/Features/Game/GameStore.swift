@@ -382,7 +382,6 @@ final class GameStore {
                 cells: &cells,
                 adjacency: adjacency,
                 crackLimit: settings.terrain.crackLimit,
-                captureMode: settings.captureMode,
                 exploding: wave
             )
             result.collapses += collapsed
@@ -554,8 +553,7 @@ final class GameStore {
         let result = CascadeEngine.resolve(
             cells: &simulation,
             adjacency: adjacency,
-            crackLimit: settings.terrain.crackLimit,
-            captureMode: settings.captureMode
+            crackLimit: settings.terrain.crackLimit
         )
         let captured = enemyBefore - enemyCellCount(simulation, player: currentPlayer)
         hintIndex = best
@@ -589,8 +587,7 @@ final class GameStore {
             _ = CascadeEngine.resolve(
                 cells: &simulation,
                 adjacency: adjacency,
-                crackLimit: settings.terrain.crackLimit,
-                captureMode: settings.captureMode
+                crackLimit: settings.terrain.crackLimit
             )
             var mine = 0
             var others = 0

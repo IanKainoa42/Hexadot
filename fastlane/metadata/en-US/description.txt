@@ -5,8 +5,8 @@ hexadot is a turn-based strategy game built around chain reactions on a shifting
 EVERY MOVE MATTERS
 Grow your position one dot at a time. A crowded hex bursts into its neighbors, creating captures, counter-captures, and long tactical chains.
 
-CLASH OR INSTANT CAPTURE
-Choose the rules that fit your match. Clash mode rewards careful buildup and combined force. Instant mode creates faster, more volatile battles.
+INSTANT CAPTURE
+When a hex bursts, the strongest arriving force captures its neighbors outright — no drawn-out battles, just decisive chain reactions.
 
 A BOARD THAT FIGHTS BACK
 Cracked hexes can collapse into voids, changing critical mass and reshaping future cascades. Add frozen hexes and bulwarks for even more tactical variety.
