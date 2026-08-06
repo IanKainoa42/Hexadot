@@ -57,14 +57,26 @@ struct NewGameFlowView: View {
                             access: access,
                             preferences: preferences,
                             onStart: onStart,
-                            showFullGameSheet: $showFullGameSheet
+                            showFullGameSheet: $showFullGameSheet,
+                            // Resolved once here, at the sheet's own root context, and
+                            // handed down as a plain closure — not re-resolved via
+                            // `@Environment(\.dismiss)` inside the pushed destination
+                            // itself. `dismiss` inside a view several `navigationDestination`
+                            // pushes deep was observed to sometimes pop the NavigationStack
+                            // back one step instead of closing the sheet (reported: tapping
+                            // "Start Local Game" landed back on the player-count screen
+                            // instead of starting the game) — same family of cross-destination
+                            // unreliability as the `@State` staleness fixed earlier in this
+                            // flow, now showing up in environment-resolved actions instead.
+                            onDismiss: { dismiss() }
                         )
                     case .onlineInvite:
                         OnlineInviteStepView(
                             gameCenter: gameCenter,
                             preferences: preferences,
                             onInvitePlayers: onInvitePlayers,
-                            onOnlineInvitesSent: onOnlineInvitesSent
+                            onOnlineInvitesSent: onOnlineInvitesSent,
+                            onDismiss: { dismiss() }
                         )
                     }
                 }
@@ -217,8 +229,8 @@ private struct LocalSeatsStepView: View {
     let preferences: AppPreferencesStore
     let onStart: (GameSettings) -> Bool
     @Binding var showFullGameSheet: Bool
+    let onDismiss: () -> Void
 
-    @Environment(\.dismiss) private var dismiss
     @State private var aiSeats: [Bool]
 
     init(
@@ -226,13 +238,15 @@ private struct LocalSeatsStepView: View {
         access: GameAccessStore,
         preferences: AppPreferencesStore,
         onStart: @escaping (GameSettings) -> Bool,
-        showFullGameSheet: Binding<Bool>
+        showFullGameSheet: Binding<Bool>,
+        onDismiss: @escaping () -> Void
     ) {
         self.playerCount = playerCount
         self.access = access
         self.preferences = preferences
         self.onStart = onStart
         _showFullGameSheet = showFullGameSheet
+        self.onDismiss = onDismiss
         var seats = Array(repeating: true, count: playerCount)
         if !seats.isEmpty { seats[0] = false }
         _aiSeats = State(initialValue: seats)
@@ -309,7 +323,7 @@ private struct LocalSeatsStepView: View {
         enforceFreeSeats()
         let settings = preferences.makeGameSettings(players: playerCount, aiSeats: aiSeats)
         if onStart(settings) {
-            dismiss()
+            onDismiss()
         } else {
             showFullGameSheet = true
         }
@@ -348,8 +362,8 @@ private struct OnlineInviteStepView: View {
     let preferences: AppPreferencesStore
     let onInvitePlayers: (GameSettings, [String]) async throws -> Void
     let onOnlineInvitesSent: () -> Void
+    let onDismiss: () -> Void
 
-    @Environment(\.dismiss) private var dismiss
     @State private var selectedInviteeIDs: Set<String> = []
     @State private var isSubmitting = false
     @State private var invitationErrorMessage: String?
@@ -525,7 +539,7 @@ private struct OnlineInviteStepView: View {
             do {
                 try await onInvitePlayers(settings, recipientIDs)
                 isSubmitting = false
-                dismiss()
+                onDismiss()
                 // GameCenterService.invitePlayers only auto-opens the match itself (which
                 // already switches the app to the Play tab) in the rare case nobody needs
                 // to be waited on. Otherwise land on My Games, where the new "Invitations
