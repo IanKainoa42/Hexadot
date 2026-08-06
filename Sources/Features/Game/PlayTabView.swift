@@ -1,27 +1,28 @@
 import SwiftUI
 import UIKit
 
-struct GameScreen: View {
-    enum PresentedSheet: String, Identifiable {
-        case settings
-        case multiplayerHub
-        case fullGame
-        var id: String { rawValue }
-    }
-
+/// The Play tab: renders the active board, or an empty state when there's none.
+/// Cold launch no longer auto-claims a daily free game or auto-starts a board —
+/// that only happens once the player explicitly taps New Game and hits Start,
+/// inside `NewGameFlowView`.
+struct PlayTabView: View {
     let store: GameStore
     let access: GameAccessStore
     let gameCenter: GameCenterService
+    let preferences: AppPreferencesStore
+    @Binding var hasActiveGame: Bool
+    @Binding var selectedTab: AppTab
+
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    @State private var presentedSheet: PresentedSheet?
+    @Environment(\.openURL) private var openURL
+    @State private var presentedFullGame = false
+    @State private var presentedNewGame = false
     @State private var parallaxMotion = ParallaxMotion()
-    @State private var hasActiveGame = false
-    @State private var didPrepareAccess = false
+    @State private var didPrepareDebugState = false
     @State private var gameCenterMessage: String?
     @State private var chatDestination: ChatDestination?
     @State private var isConfirmingActiveResign = false
-    @Environment(\.openURL) private var openURL
 
     private struct ChatDestination: Identifiable {
         let matchID: String
@@ -32,10 +33,7 @@ struct GameScreen: View {
     var body: some View {
         NavigationStack {
             Group {
-                if !access.isReady {
-                    ProgressView("Preparing hexadot…")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if hasActiveGame {
+                if hasActiveGame {
                     GeometryReader { geometry in
                         if geometry.size.width > 760, geometry.size.width > geometry.size.height {
                             landscapeLayout(size: geometry.size)
@@ -43,8 +41,10 @@ struct GameScreen: View {
                             portraitLayout
                         }
                     }
-                } else {
+                } else if !access.isUnlocked && access.gamesRemainingToday == 0 {
                     dailyLimitView
+                } else {
+                    noActiveGameView
                 }
             }
             .background(AppTheme.backgroundGradient.ignoresSafeArea())
@@ -58,7 +58,9 @@ struct GameScreen: View {
                             .font(.caption2.weight(.bold))
                             .tracking(1.5)
                             .foregroundStyle(AppTheme.muted)
-                        Button(action: showFullGame) {
+                        Button {
+                            presentedFullGame = true
+                        } label: {
                             Label(
                                 access.isUnlocked ? "FULL" : "\(access.gamesRemainingToday) FREE",
                                 systemImage: access.isUnlocked ? "checkmark.seal.fill" : "gamecontroller.fill"
@@ -70,57 +72,40 @@ struct GameScreen: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    HStack {
-                        Button(action: showOnlinePlay) {
-                            HStack(spacing: 5) {
-                                Image(systemName: access.isUnlocked ? "globe" : "lock.fill")
-                                Text("ONLINE")
-                                    .font(.caption.weight(.bold))
+                    if store.isOnlineGame {
+                        Menu {
+                            Button("Back to My Games", systemImage: "rectangle.portrait.and.arrow.right") {
+                                backToMyGames()
                             }
+                            Button("Resign Game", systemImage: "flag.fill", role: .destructive) {
+                                isConfirmingActiveResign = true
+                            }
+                        } label: {
+                            Label("Match actions", systemImage: "ellipsis.circle")
                         }
-                        .accessibilityLabel("Online Games")
-                        if store.isOnlineGame {
-                            Menu {
-                                Button("Back to My Games", systemImage: "rectangle.portrait.and.arrow.right") {
-                                    gameCenter.leaveMatch()
-                                    hasActiveGame = true
-                                    showOnlinePlay()
-                                }
-                                Button("Resign Game", systemImage: "flag.fill", role: .destructive) {
-                                    isConfirmingActiveResign = true
-                                }
-                            } label: {
-                                Label("Match actions", systemImage: "ellipsis.circle")
-                            }
-                        } else {
-                            Button {
-                                presentedSheet = .settings
-                            } label: {
-                                Label("New Local Game", systemImage: "person.2")
-                            }
+                    } else {
+                        Button {
+                            presentedNewGame = true
+                        } label: {
+                            Label("New Game", systemImage: "plus.circle")
                         }
+                        .accessibilityIdentifier("new-game-button")
                     }
                 }
             }
-            .sheet(item: $presentedSheet) { sheet in
-                switch sheet {
-                case .settings:
-                    GameSettingsView(
-                        store: store,
-                        isFullGameUnlocked: access.isUnlocked,
-                        onStart: startLocalGame,
-                        onUnlock: showFullGame
-                    )
-                case .multiplayerHub:
-                    MultiplayerHubView(
-                        gameCenter: gameCenter,
-                        defaultSettings: store.settings,
-                        onInvitePlayers: inviteOnlinePlayers,
-                        onOpenMatch: openOnlineMatch
-                    )
-                case .fullGame:
-                    FullGameView(access: access, onUnlocked: fullGameUnlocked)
-                }
+            .sheet(isPresented: $presentedFullGame) {
+                FullGameView(access: access, onUnlocked: {})
+            }
+            .sheet(isPresented: $presentedNewGame) {
+                NewGameFlowView(
+                    store: store,
+                    access: access,
+                    gameCenter: gameCenter,
+                    preferences: preferences,
+                    onStart: startLocalGame,
+                    onInvitePlayers: inviteOnlinePlayers,
+                    onOnlineInvitesSent: { selectedTab = .myGames }
+                )
             }
             .sheet(item: $chatDestination) { destination in
                 NavigationStack {
@@ -159,11 +144,8 @@ struct GameScreen: View {
             }
             .sensoryFeedback(.impact, trigger: store.hapticTrigger)
             .task {
-                gameCenter.attach(store: store)
-                gameCenter.authenticate()
-                await access.start()
-                guard !didPrepareAccess else { return }
-                didPrepareAccess = true
+                guard !didPrepareDebugState else { return }
+                didPrepareDebugState = true
 #if DEBUG
                 let arguments = ProcessInfo.processInfo.arguments
                 if let flag = arguments.firstIndex(of: "-seed-board"),
@@ -176,7 +158,7 @@ struct GameScreen: View {
 #endif
                 if ProcessInfo.processInfo.arguments.contains("-show-paywall") {
                     hasActiveGame = true
-                    showFullGame()
+                    presentedFullGame = true
                     return
                 }
                 if ProcessInfo.processInfo.arguments.contains("-preview-online-seats") {
@@ -191,14 +173,9 @@ struct GameScreen: View {
                 }
                 if ProcessInfo.processInfo.arguments.contains("-preview-multiplayer-hub") {
                     hasActiveGame = true
-                    presentedSheet = .multiplayerHub
+                    selectedTab = .myGames
                     return
                 }
-                hasActiveGame = access.claimGame()
-                if !hasActiveGame { showFullGame() }
-            }
-            .onChange(of: gameCenter.activeMatch?.matchID) {
-                if gameCenter.activeMatch != nil { hasActiveGame = true }
             }
             .onAppear {
                 updateParallax()
@@ -306,9 +283,7 @@ struct GameScreen: View {
                         .foregroundStyle(AppTheme.muted)
                     Button(store.isOnlineGame ? "Back to My Games" : "Play again") {
                         if store.isOnlineGame {
-                            gameCenter.leaveMatch()
-                            hasActiveGame = true
-                            showOnlinePlay()
+                            backToMyGames()
                         } else {
                             playAgain()
                         }
@@ -329,6 +304,31 @@ struct GameScreen: View {
         }
     }
 
+    private var noActiveGameView: some View {
+        VStack(spacing: 18) {
+            Image(systemName: "hexagon.fill")
+                .font(.system(size: 48, weight: .black))
+                .foregroundStyle(PlayerTheme.all[0].color)
+                .shadow(color: PlayerTheme.all[0].color.opacity(0.6), radius: 16)
+            Text("NO ACTIVE GAME")
+                .font(.title3.bold())
+                .multilineTextAlignment(.center)
+            Text("Start a local pass-and-play game, or invite people you know on Game Center.")
+                .foregroundStyle(AppTheme.muted)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 440)
+            Button("New Game") {
+                presentedNewGame = true
+            }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .tint(PlayerTheme.all[0].color)
+                .accessibilityIdentifier("new-game-empty-state-button")
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     private var dailyLimitView: some View {
         VStack(spacing: 18) {
             Image(systemName: "clock.badge.exclamationmark")
@@ -341,7 +341,9 @@ struct GameScreen: View {
                 .foregroundStyle(AppTheme.muted)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 440)
-            Button("Unlock Full Game · \(access.priceText)", action: showFullGame)
+            Button("Unlock Full Game · \(access.priceText)") {
+                presentedFullGame = true
+            }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .tint(PlayerTheme.all[0].color)
@@ -357,11 +359,7 @@ struct GameScreen: View {
     }
 
     private func startLocalGame(_ settings: GameSettings) -> Bool {
-        guard access.claimGame() else {
-            hasActiveGame = false
-            showFullGame()
-            return false
-        }
+        guard access.claimGame() else { return false }
         store.newGame(settings: settings)
         hasActiveGame = true
         return true
@@ -370,38 +368,10 @@ struct GameScreen: View {
     private func playAgain() {
         guard access.claimGame() else {
             hasActiveGame = false
-            showFullGame()
+            presentedFullGame = true
             return
         }
         store.newGame()
-    }
-
-    private func showFullGame() {
-        presentedSheet = nil
-        Task { @MainActor in
-            await Task.yield()
-            presentedSheet = .fullGame
-        }
-    }
-
-    private func fullGameUnlocked() {
-        if !hasActiveGame {
-            store.newGame()
-            hasActiveGame = true
-        }
-    }
-
-    /// My Games is the online home: existing matches, private player invitations,
-    /// chat, and resign/remove controls all live there.
-    private func showOnlinePlay() {
-        Task {
-            await access.refreshEntitlement()
-            guard access.isUnlocked else {
-                showFullGame()
-                return
-            }
-            presentedSheet = .multiplayerHub
-        }
     }
 
     private func inviteOnlinePlayers(_ settings: GameSettings, recipientIDs: [String]) async throws {
@@ -409,8 +379,10 @@ struct GameScreen: View {
         try await gameCenter.invitePlayers(recipientIDs: recipientIDs, settings: settings)
     }
 
-    private func openOnlineMatch(_ matchID: String) {
-        Task { await gameCenter.open(matchID: matchID) }
+    private func backToMyGames() {
+        gameCenter.leaveMatch()
+        hasActiveGame = true
+        selectedTab = .myGames
     }
 
     private func resignActiveMatch() {
@@ -418,20 +390,32 @@ struct GameScreen: View {
         Task {
             do {
                 try await gameCenter.resign(matchID: matchID)
-                hasActiveGame = true
-                showOnlinePlay()
+                backToMyGames()
             } catch {
                 gameCenterMessage = error.localizedDescription
             }
         }
     }
-
 }
 
 #Preview("iPhone") {
-    GameScreen(store: GameStore(), access: GameAccessStore(), gameCenter: GameCenterService())
+    PlayTabView(
+        store: GameStore(),
+        access: GameAccessStore(),
+        gameCenter: GameCenterService(),
+        preferences: AppPreferencesStore(),
+        hasActiveGame: .constant(true),
+        selectedTab: .constant(.play)
+    )
 }
 
 #Preview("iPad landscape", traits: .landscapeLeft) {
-    GameScreen(store: GameStore(), access: GameAccessStore(), gameCenter: GameCenterService())
+    PlayTabView(
+        store: GameStore(),
+        access: GameAccessStore(),
+        gameCenter: GameCenterService(),
+        preferences: AppPreferencesStore(),
+        hasActiveGame: .constant(true),
+        selectedTab: .constant(.play)
+    )
 }

@@ -12,14 +12,23 @@ final class CascadeHexUITests: XCTestCase {
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Unlock for")).firstMatch.exists)
     }
 
-    func testLocalRosterCanAddRemoveAndReplaceAComputer() {
+    func testLocalRosterReflectsChosenPlayerCount() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-unlock-full-game"]
         app.launch()
 
-        XCTAssertTrue(app.buttons["New Local Game"].waitForExistence(timeout: 5))
-        app.buttons["New Local Game"].tap()
+        XCTAssertTrue(app.buttons["new-game-empty-state-button"].waitForExistence(timeout: 5))
+        app.buttons["new-game-empty-state-button"].tap()
+        XCTAssertTrue(app.navigationBars["New Game"].waitForExistence(timeout: 5))
+
+        app.buttons["new-game-mode-local"].tap()
+        XCTAssertTrue(app.segmentedControls["new-game-player-count"].waitForExistence(timeout: 5))
+        app.segmentedControls["new-game-player-count"].buttons["3"].tap()
+        app.navigationBars.buttons["Next"].tap()
+
         XCTAssertTrue(app.navigationBars["Local Game"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Player 3"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.staticTexts["Player 4"].exists)
 
         let opponentType = app.descendants(matching: .any)["seat-1-type-control"]
         XCTAssertTrue(opponentType.waitForExistence(timeout: 2))
@@ -28,15 +37,8 @@ final class CascadeHexUITests: XCTestCase {
         app.buttons["Local Person"].tap()
         XCTAssertEqual(opponentType.value as? String, "Local Person")
 
-        app.buttons["add-local-person"].tap()
-        XCTAssertTrue(app.staticTexts["Player 3"].waitForExistence(timeout: 2))
-        XCTAssertEqual(
-            app.descendants(matching: .any)["seat-2-type-control"].value as? String,
-            "Local Person"
-        )
-
-        app.buttons["remove-local-player"].tap()
-        XCTAssertTrue(app.staticTexts["Player 3"].waitForNonExistence(timeout: 2))
+        app.buttons["start-local-game"].tap()
+        XCTAssertTrue(app.staticTexts["score-2"].waitForExistence(timeout: 5))
     }
 
     func testActiveOnlineBoardShowsEveryGameCenterSeatName() {
@@ -51,26 +53,13 @@ final class CascadeHexUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Rose"].exists)
     }
 
-    func testMyGamesMakesOnlineRosterResumeAndChatObvious() {
+    func testMyGamesShowsRosterResumeAndChat() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-unlock-full-game", "-preview-multiplayer-hub"]
         app.launch()
 
         XCTAssertTrue(app.navigationBars["My Games"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["game-center-friends-activity"].exists)
-        XCTAssertTrue(app.buttons["invite-player-jamie"].exists)
-        XCTAssertTrue(app.buttons["invite-player-morgan"].exists)
         XCTAssertTrue(app.buttons["Jamie, Your move, Active in your game now"].exists)
-        XCTAssertTrue(
-            app.staticTexts[
-                "The board stays closed until every invited person accepts."
-            ].exists
-        )
-
-        app.buttons["invite-player-morgan"].tap()
-        XCTAssertTrue(app.buttons["Invite Morgan"].waitForExistence(timeout: 2))
-        app.buttons["invite-player-sam"].tap()
-        XCTAssertTrue(app.buttons["Send Invites to 2 People"].waitForExistence(timeout: 2))
 
         app.swipeUp()
         let pendingInvitation = app.buttons["online-match-preview-invited"]
@@ -85,10 +74,52 @@ final class CascadeHexUITests: XCTestCase {
         XCTAssertTrue(app.otherElements["match-chat-field"].exists || app.textFields["match-chat-field"].exists)
     }
 
+    func testNewGameOnlineInviteEnablesOnFirstSelection() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-unlock-full-game", "-preview-multiplayer-hub"]
+        app.launch()
+
+        // -preview-multiplayer-hub lands on My Games; New Game lives on Play.
+        XCTAssertTrue(app.tabBars.buttons["Play"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Play"].tap()
+        XCTAssertTrue(app.buttons["new-game-button"].waitForExistence(timeout: 5))
+        app.buttons["new-game-button"].tap()
+
+        // Online skips straight to the invite picker — no player-count step,
+        // same as picking people for a group chat: who you invite sets the count.
+        app.buttons["new-game-mode-online"].tap()
+        XCTAssertTrue(app.buttons["game-center-friends-activity"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["invite-player-jamie"].exists)
+        XCTAssertTrue(app.buttons["invite-player-morgan"].exists)
+
+        let sendButton = app.buttons["send-private-invitations"]
+        XCTAssertTrue(sendButton.waitForExistence(timeout: 2))
+        XCTAssertEqual(sendButton.label, "Choose People to Invite")
+        XCTAssertFalse(sendButton.isEnabled)
+
+        app.buttons["invite-player-jamie"].tap()
+        XCTAssertTrue(sendButton.isEnabled)
+        XCTAssertEqual(sendButton.label, "Invite Jamie")
+
+        app.buttons["invite-player-morgan"].tap()
+        XCTAssertTrue(sendButton.isEnabled)
+        XCTAssertEqual(sendButton.label, "Send Invites to 2 People")
+    }
+
     func testHumanCanSeedAnEmptyHex() async {
         let app = XCUIApplication()
         app.launchArguments.append("-ui-testing")
         app.launch()
+
+        // Cold launch shows the empty state, not an auto-started board — starting a
+        // game is now always an explicit New Game action.
+        XCTAssertTrue(app.buttons["new-game-empty-state-button"].waitForExistence(timeout: 5))
+        app.buttons["new-game-empty-state-button"].tap()
+        app.buttons["new-game-mode-local"].tap()
+        XCTAssertTrue(app.navigationBars.buttons["Next"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons["Next"].tap()
+        XCTAssertTrue(app.buttons["start-local-game"].waitForExistence(timeout: 5))
+        app.buttons["start-local-game"].tap()
 
         let firstHex = app.buttons["hex-0"]
         XCTAssertTrue(firstHex.waitForExistence(timeout: 5))
