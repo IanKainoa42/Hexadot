@@ -44,6 +44,7 @@
 		92D274E2ED538835A37B0737 /* click1.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = F6AD6D6C295F831071CB75C6 /* click1.mp3 */; };
 		9331C6A38F56EDA89FBE73B5 /* boom1.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 2DF8344D8D1054E52350A2D7 /* boom1.mp3 */; };
 		9E015F38CB9EED5F24DB6D52 /* tone11.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = D723B0B189828D4F53707AC0 /* tone11.mp3 */; };
+		AB84CE6C0283947D9070D7A1 /* MatchWaitingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D13E1143231C319DA1EF788 /* MatchWaitingView.swift */; };
 		ACBE965006968C33C93AE858 /* NewGameFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9128FF0F568C6C4F8DECCE45 /* NewGameFlowView.swift */; };
 		AD981C1079EB41ABBD73279F /* TurnMemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2031F10187C2963B4F0FC867 /* TurnMemoryTests.swift */; };
 		ADD803E8CCCEAC0A2B548DAB /* tone12.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 1BD21AC07E8EB371264EBFD1 /* tone12.mp3 */; };
@@ -114,6 +115,7 @@
 		4E54E82F591F90FD3041185C /* tone03.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone03.mp3; sourceTree = "<group>"; };
 		552657E4E8D733F74C6608BF /* click2.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = click2.mp3; sourceTree = "<group>"; };
 		5C0E296A5246E0975A411A0A /* CascadeEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CascadeEngineTests.swift; sourceTree = "<group>"; };
+		5D13E1143231C319DA1EF788 /* MatchWaitingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchWaitingView.swift; sourceTree = "<group>"; };
 		6291B312BE99B9FD1184E6F5 /* burst1.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = burst1.mp3; sourceTree = "<group>"; };
 		683D64BB274087E1389B46D8 /* tone05.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tone05.mp3; sourceTree = "<group>"; };
 		6C2293CCF56E8A5BCD60C1FC /* DailyGameAllowanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyGameAllowanceTests.swift; sourceTree = "<group>"; };
@@ -244,6 +246,7 @@
 			children = (
 				9CFDBFA5FC7AC5C4A8EE0E96 /* GameCenterService.swift */,
 				157B45E0D5EEE6DE854C638D /* MatchChatView.swift */,
+				5D13E1143231C319DA1EF788 /* MatchWaitingView.swift */,
 				93DDAD4FA04A8D7B6803CE26 /* MyGamesTabView.swift */,
 				00CCA0F8F142A6CF8CA34C9C /* OnlineMatchModels.swift */,
 				B4A575E98D7FCBDAAA0F9754 /* OnlineMatchSnapshot.swift */,
@@ -521,6 +524,7 @@
 				88866210E3F8B8D06C661964 /* GameTypes.swift in Sources */,
 				64B50DF53DFB84EFD0F7FB93 /* HexBoardView.swift in Sources */,
 				E8055129E30CA9808A3C77B6 /* MatchChatView.swift in Sources */,
+				AB84CE6C0283947D9070D7A1 /* MatchWaitingView.swift in Sources */,
 				DC58058E6C91ABF92AF21FBE /* MusicManager.swift in Sources */,
 				6C156661A3FCBBD457E24636 /* MyGamesTabView.swift in Sources */,
 				ACBE965006968C33C93AE858 /* NewGameFlowView.swift in Sources */,
@@ -651,7 +655,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 27;
+				CURRENT_PROJECT_VERSION = 28;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = WC46K49VFA;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -753,7 +757,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 27;
+				CURRENT_PROJECT_VERSION = 28;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = WC46K49VFA;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

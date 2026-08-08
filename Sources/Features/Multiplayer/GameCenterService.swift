@@ -59,6 +59,15 @@ final class GameCenterService {
             authResolvedToken &+= 1
             return
         }
+#if DEBUG
+        // `configurePreviewState()` seeds `isAuthenticated` in init; without this the real
+        // handler runs on a signed-out simulator, flips it straight back to false, and the
+        // seeded matches hide behind "Game Center needed".
+        guard !ProcessInfo.processInfo.arguments.contains("-preview-multiplayer-hub") else {
+            authResolvedToken &+= 1
+            return
+        }
+#endif
         guard !isAuthenticating else { return }
         isAuthenticating = true
         GKLocalPlayer.local.authenticateHandler = { [weak self] viewController, error in
@@ -545,6 +554,13 @@ final class GameCenterService {
         UserDefaults.standard.set(data, forKey: Self.pendingSettingsDefaultsPrefix + matchID)
     }
 
+    /// The rules this invite was created with. Stored only on the device that sent the
+    /// invite — which is the device that sits on the waiting screen — so a nil here means
+    /// "we're the guest, we don't know yet" rather than "no rules".
+    func invitedSettings(for matchID: String) -> GameSettings? {
+        pendingSettings(for: matchID)
+    }
+
     private func pendingSettings(for matchID: String) -> GameSettings? {
         guard let data = UserDefaults.standard.data(
             forKey: Self.pendingSettingsDefaultsPrefix + matchID
@@ -586,6 +602,32 @@ final class GameCenterService {
         }
         let pendingPlayerNames = pendingParticipants.compactMap(\.player?.displayName)
 
+        // Seat order is participant order — that is what becomes the board colours — so walk
+        // the roster as-is rather than reusing `opponents`, which has the pending players
+        // filtered out precisely because they must not be treated as real seats yet.
+        let seats = match.participants.enumerated().map { index, participant -> OnlineSeatSummary in
+            let status: OnlineSeatSummary.Status
+            let name: String
+            if participant.player?.gamePlayerID == localID {
+                status = .you
+                name = participant.player?.displayName ?? "You"
+            } else if let player = participant.player {
+                status = (participant.status == .invited || participant.status == .matching)
+                    ? .invited
+                    : .accepted
+                name = player.displayName
+            } else {
+                status = .open
+                name = "Waiting for a player"
+            }
+            return OnlineSeatSummary(
+                id: participant.player?.gamePlayerID ?? "seat-\(id)-\(index)",
+                seat: index,
+                name: name,
+                status: status
+            )
+        }
+
         let phase: OnlineMatchPhase
         if match.status == .ended || localParticipant?.status == .done {
             phase = .finished
@@ -616,7 +658,8 @@ final class GameCenterService {
             pendingPlayerCount: pendingParticipants.count,
             pendingPlayerNames: pendingPlayerNames,
             lastActivity: match.participants.compactMap(\.lastTurnDate).max() ?? match.creationDate,
-            result: result
+            result: result,
+            seats: seats
         )
     }
 
@@ -739,6 +782,14 @@ final class GameCenterService {
     private func configurePreviewState() {
         isAuthenticated = true
         statusMessage = "Game Center ready."
+        // So the waiting screen's rules block has something to show — a real invite saves
+        // these when it is sent.
+        var invited = GameSettings()
+        invited.players = 3
+        invited.boardSize = .medium
+        invited.terrain = .brittle
+        invited.speed = .normal
+        savePendingSettings(invited, for: "preview-invited")
         let now = Date()
         matches = [
             OnlineMatchSummary(
@@ -775,7 +826,12 @@ final class GameCenterService {
                 pendingPlayerCount: 2,
                 pendingPlayerNames: ["Riley", "Drew"],
                 lastActivity: now.addingTimeInterval(-180),
-                result: nil
+                result: nil,
+                seats: [
+                    OnlineSeatSummary(id: "you", seat: 0, name: "You", status: .you),
+                    OnlineSeatSummary(id: "riley", seat: 1, name: "Riley", status: .invited),
+                    OnlineSeatSummary(id: "drew", seat: 2, name: "Drew", status: .invited)
+                ]
             ),
             OnlineMatchSummary(
                 id: "preview-finished",

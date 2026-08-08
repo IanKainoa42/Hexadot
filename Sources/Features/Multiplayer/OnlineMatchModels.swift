@@ -44,6 +44,38 @@ struct OnlineOpponentSummary: Identifiable, Equatable, Sendable {
     let isActiveNow: Bool
 }
 
+/// One board seat, in the order Game Center holds its participants — which is the order
+/// they become player colours. `opponents` deliberately drops anyone still matching, and
+/// `pendingPlayerNames` drops anonymous auto-match placeholders entirely, so neither can
+/// answer "who hasn't accepted yet". This can.
+struct OnlineSeatSummary: Identifiable, Equatable, Sendable {
+    enum Status: Equatable, Sendable {
+        case you
+        case accepted
+        /// Invited, hasn't answered. Game Center only tells us on a refresh, so this can
+        /// lag reality by up to one poll.
+        case invited
+        /// An unfilled auto-match slot — nobody has been named for it yet.
+        case open
+
+        var label: String {
+            switch self {
+            case .you: "You"
+            case .accepted: "Accepted"
+            case .invited: "Invited"
+            case .open: "Open seat"
+            }
+        }
+
+        var hasAnswered: Bool { self == .you || self == .accepted }
+    }
+
+    let id: String
+    let seat: Int
+    let name: String
+    let status: Status
+}
+
 struct OnlineMatchSummary: Identifiable, Equatable, Sendable {
     let id: String
     let opponents: [OnlineOpponentSummary]
@@ -54,6 +86,33 @@ struct OnlineMatchSummary: Identifiable, Equatable, Sendable {
     let pendingPlayerNames: [String]
     let lastActivity: Date?
     let result: String?
+    let seats: [OnlineSeatSummary]
+
+    /// `seats` defaults to empty so the existing call sites — the debug previews and the
+    /// model tests — keep compiling; only the real `makeSummary` populates it.
+    init(
+        id: String,
+        opponents: [OnlineOpponentSummary],
+        playerCount: Int,
+        phase: OnlineMatchPhase,
+        currentPlayerName: String?,
+        pendingPlayerCount: Int,
+        pendingPlayerNames: [String],
+        lastActivity: Date?,
+        result: String?,
+        seats: [OnlineSeatSummary] = []
+    ) {
+        self.id = id
+        self.opponents = opponents
+        self.playerCount = playerCount
+        self.phase = phase
+        self.currentPlayerName = currentPlayerName
+        self.pendingPlayerCount = pendingPlayerCount
+        self.pendingPlayerNames = pendingPlayerNames
+        self.lastActivity = lastActivity
+        self.result = result
+        self.seats = seats
+    }
 
     var title: String {
         let names = opponents.map(\.name)

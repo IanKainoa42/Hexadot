@@ -10,10 +10,16 @@ struct MyGamesTabView: View {
     @State private var pendingAction: MatchAction?
     @State private var actionError: String?
     @State private var selectedChat: ChatRoute?
+    @State private var selectedWaiting: WaitingRoute?
 
     private struct ChatRoute: Identifiable, Hashable {
         let matchID: String
         let title: String
+        var id: String { matchID }
+    }
+
+    private struct WaitingRoute: Identifiable, Hashable {
+        let matchID: String
         var id: String { matchID }
     }
 
@@ -95,6 +101,13 @@ struct MyGamesTabView: View {
             .navigationDestination(item: $selectedChat) { route in
                 MatchChatView(gameCenter: gameCenter, matchID: route.matchID, matchTitle: route.title)
             }
+            .navigationDestination(item: $selectedWaiting) { route in
+                MatchWaitingView(
+                    gameCenter: gameCenter,
+                    matchID: route.matchID,
+                    onOpenMatch: onOpenMatch
+                )
+            }
             .confirmationDialog(
                 pendingAction?.title ?? "",
                 isPresented: Binding(
@@ -164,14 +177,19 @@ struct MyGamesTabView: View {
     private func matchRow(_ match: OnlineMatchSummary) -> some View {
         HStack(spacing: 12) {
             Button {
-                guard match.phase != .matching else { return }
-                Task { await onOpenMatch(match.id) }
+                // A still-matching row can't open the real board — Game Center's placeholder
+                // participants would become player colours — so it gets the waiting screen
+                // instead of being dead to the touch.
+                if match.phase == .matching {
+                    selectedWaiting = WaitingRoute(matchID: match.id)
+                } else {
+                    Task { await onOpenMatch(match.id) }
+                }
             } label: {
                 MatchRowContent(match: match)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(match.phase == .matching)
             .accessibilityIdentifier("online-match-\(match.id)")
 
             Button {
@@ -283,7 +301,7 @@ private struct MatchRowContent: View {
     }
     private var activityText: String {
         if isAnyoneActive { return "Active in your game now" }
-        if match.phase == .matching { return "Board locked until everyone accepts" }
+        if match.phase == .matching { return "Tap to see who's accepted" }
         guard let date = match.opponents.compactMap(\.lastActive).max() ?? match.lastActivity else { return "Away" }
         return "Active \(date.formatted(.relative(presentation: .named)))"
     }
