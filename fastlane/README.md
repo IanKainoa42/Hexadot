@@ -39,6 +39,22 @@ Refresh listing text and URLs without changing screenshots or submitting
 
 Run App Store metadata checks without submitting
 
+### ios ship_prepare
+
+```sh
+[bundle exec] fastlane ios ship_prepare
+```
+
+Create/update a version draft: attach an already-uploaded build + push metadata/screenshots. Does NOT submit.
+
+### ios ship_submit
+
+```sh
+[bundle exec] fastlane ios ship_submit
+```
+
+Submit the prepared draft version for review, auto-release after approval.
+
 ----
 
 This README.md is auto-generated and will be re-generated every time [_fastlane_](https://fastlane.tools) is run.

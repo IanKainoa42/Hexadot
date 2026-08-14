@@ -55,4 +55,40 @@ platform :ios do
       include_in_app_purchases: false
     )
   end
+
+  desc "Create/update a version draft: attach an already-uploaded build + push metadata/screenshots. Does NOT submit."
+  lane :ship_prepare do
+    deliver(
+      api_key: asc_api_key,
+      app_identifier: "com.ianrichardson.cascadehex",
+      app_version: ENV.fetch("SHIP_VERSION"),
+      build_number: ENV.fetch("SHIP_BUILD_NUMBER"),
+      metadata_path: "fastlane/metadata",
+      screenshots_path: "fastlane/screenshots",
+      skip_screenshots: false,
+      skip_metadata: false,
+      skip_binary_upload: true,
+      submit_for_review: false,
+      automatic_release: true,
+      force: true,
+      run_precheck_before_submit: false
+    )
+  end
+
+  desc "Submit the prepared draft version for review, auto-release after approval."
+  lane :ship_submit do
+    deliver(
+      api_key: asc_api_key,
+      app_identifier: "com.ianrichardson.cascadehex",
+      app_version: ENV.fetch("SHIP_VERSION"),
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      skip_metadata: true,
+      submit_for_review: true,
+      automatic_release: true,
+      force: true,
+      run_precheck_before_submit: true,
+      submission_information: { export_compliance_uses_encryption: false }
+    )
+  end
 end

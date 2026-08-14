@@ -1,12 +1,7 @@
-Multiplayer and Full Game access are now much easier to manage:
+Multiplayer sync fixes and a new leaderboard:
 
-• A new My Games dashboard shows your move, waiting, and completed matches.
-• Every occupied seat displays the player's Game Center name.
-• Choose an exact 2-, 3-, or 4-player match.
-• See recent player activity, chat inside a match, and quickly resume play.
-• Resign active games or remove completed games from your list.
-• Verified Full Game purchases now stay unlocked across relaunches and restore automatically.
-• Player count and AI seats now sit together on Create Game.
-• Turn a seat to Human to invite someone directly through Game Center.
-
-This update also includes interface refinements and reliability improvements.
+• Fixed a bug where an opponent's move wouldn't show up on your board until you left and reopened the match — it now updates live while you're looking at it.
+• Starting a local game or sending online invites no longer bounces back to the player-count screen.
+• Waiting for invited players now shows a proper pre-game screen instead of leaving you stuck.
+• Added a Game Center leaderboard for career wins, with a trophy button in My Games.
+• The Full Game badge disappears from the corner once you've unlocked it.
