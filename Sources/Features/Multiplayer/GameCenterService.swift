@@ -907,8 +907,17 @@ private final class TurnBasedEventListener: NSObject, GKLocalPlayerListener, @pr
     func player(_ player: GKPlayer, receivedTurnEventFor match: GKTurnBasedMatch, didBecomeActive: Bool) {
         Task { [weak self] in
             guard let service = self?.service else { return }
-            if didBecomeActive { await service.open(match) }
-            else { await service.refreshMatches() }
+            // `didBecomeActive` only means "this notification is why the app came to the
+            // foreground" — it's false when the app was already open on this exact board
+            // and the opponent's move arrives live. Without also checking activeMatch, that
+            // case fell through to refreshMatches(), which updates the My Games list but
+            // never calls applyOnline(), so the visible board went stale until the player
+            // backed out to My Games and reopened it.
+            if didBecomeActive || service.activeMatch?.matchID == match.matchID {
+                await service.open(match)
+            } else {
+                await service.refreshMatches()
+            }
         }
     }
 
