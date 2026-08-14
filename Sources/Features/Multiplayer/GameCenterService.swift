@@ -20,9 +20,13 @@ final class GameCenterService {
     /// Bumped every time an authentication attempt finishes (success or failure) so the
     /// UI can react to the *result* instead of reading a stale status synchronously.
     private(set) var authResolvedToken = 0
+    /// Career online wins, kept locally because GKLeaderboard.submitScore replaces the
+    /// stored value rather than incrementing it — this is the running total we submit.
+    private(set) var totalWins = 0
 
     private weak var store: GameStore?
     private let listener = TurnBasedEventListener()
+    private let gameCenterPresentationDelegate = GameCenterPresentationDelegate()
     private(set) var isAuthenticating = false
     private var loadedMatches: [String: GKTurnBasedMatch] = [:]
     private var recentPlayerActivity: [String: Date] = [:]
@@ -32,9 +36,15 @@ final class GameCenterService {
     private static let chatDefaultsPrefix = "hexadot.online-chat."
     private static let pendingSettingsDefaultsPrefix = "hexadot.pending-online-settings."
     private static let activeNowInterval: TimeInterval = 120
+    private static let totalWinsDefaultsKey = "hexadot.total-online-wins"
+    private static let recordedWinMatchesDefaultsKey = "hexadot.recorded-win-match-ids"
+    /// Must match the leaderboard's Leaderboard ID in App Store Connect
+    /// (Features → Game Center) exactly, or submissions silently no-op.
+    static let winsLeaderboardID = "com.ianrichardson.cascadehex.leaderboard.wins"
 
     init() {
         listener.service = self
+        totalWins = UserDefaults.standard.integer(forKey: Self.totalWinsDefaultsKey)
 #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-preview-multiplayer-hub") {
             configurePreviewState()
@@ -192,6 +202,21 @@ final class GameCenterService {
         GKAccessPoint.shared.trigger(state: .dashboard) {}
     }
 
+    /// Opens Apple's leaderboard UI to the career-wins board.
+    func showLeaderboard() {
+        guard canPlayOnline else {
+            statusMessage = "Sign in to Game Center to view the leaderboard."
+            return
+        }
+        let viewController = GKGameCenterViewController(
+            leaderboardID: Self.winsLeaderboardID,
+            playerScope: .global,
+            timeScope: .allTime
+        )
+        viewController.gameCenterDelegate = gameCenterPresentationDelegate
+        present(viewController)
+    }
+
     func open(_ match: GKTurnBasedMatch) async {
         // Game Center includes placeholder participants while matchmaking is still in
         // progress. Those are not players and must never become board colors. Keep the
@@ -218,6 +243,9 @@ final class GameCenterService {
                     throw GameCenterError.incompatibleMatch
                 }
                 store?.applyOnline(snapshot: snapshot, localSeat: localSeat, seatNames: seatNames)
+                if snapshot.isGameOver, snapshot.winner == localSeat {
+                    await recordOnlineWinIfNeeded(matchID: match.matchID)
+                }
             } else {
                 guard isLocalPlayersTurn(in: match) else {
                     activeMatch = nil
@@ -375,6 +403,9 @@ final class GameCenterService {
                 }
                 try await match.endMatchInTurn(withMatch: data)
                 statusMessage = "Match complete."
+                if snapshot.winner == localParticipantIndex(in: match) {
+                    await recordOnlineWinIfNeeded(matchID: match.matchID)
+                }
             } else {
                 let nextParticipants = orderedParticipants(in: match, startingAt: snapshot.currentPlayer)
                 try await match.endTurn(
@@ -390,6 +421,24 @@ final class GameCenterService {
             statusMessage = error.localizedDescription
             store?.onlineSubmissionDidFinish(message: error.localizedDescription)
         }
+    }
+
+    /// Credits a career win exactly once per match, whether this device discovers it by
+    /// ending the match itself or by reopening a match an opponent just finished.
+    private func recordOnlineWinIfNeeded(matchID: String) async {
+        var recorded = Set(UserDefaults.standard.stringArray(forKey: Self.recordedWinMatchesDefaultsKey) ?? [])
+        guard recorded.insert(matchID).inserted else { return }
+        UserDefaults.standard.set(Array(recorded), forKey: Self.recordedWinMatchesDefaultsKey)
+        totalWins += 1
+        UserDefaults.standard.set(totalWins, forKey: Self.totalWinsDefaultsKey)
+        // Best effort: totalWins is already persisted locally, so a failed submission here
+        // still gets reconciled the next time any win is recorded and resubmits the total.
+        try? await GKLeaderboard.submitScore(
+            totalWins,
+            context: 0,
+            player: GKLocalPlayer.local,
+            leaderboardIDs: [Self.winsLeaderboardID]
+        )
     }
 
     private func orderedParticipants(in match: GKTurnBasedMatch, startingAt index: Int) -> [GKTurnBasedParticipant] {
@@ -936,6 +985,13 @@ private final class TurnBasedEventListener: NSObject, GKLocalPlayerListener, @pr
         for match: GKTurnBasedMatch
     ) {
         Task { [weak self] in await self?.service?.refreshMatches() }
+    }
+}
+
+@MainActor
+private final class GameCenterPresentationDelegate: NSObject, @preconcurrency GKGameCenterControllerDelegate {
+    func gameCenterViewControllerDidFinish(_ gameCenterViewController: GKGameCenterViewController) {
+        gameCenterViewController.dismiss(animated: true)
     }
 }
 

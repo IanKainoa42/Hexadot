@@ -89,6 +89,14 @@ struct MyGamesTabView: View {
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
+                        gameCenter.showLeaderboard()
+                    } label: {
+                        Label("Leaderboard", systemImage: "trophy.fill")
+                    }
+                    .disabled(!gameCenter.canPlayOnline)
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
                         Task { await gameCenter.refreshMatches() }
                     } label: {
                         Label("Refresh games", systemImage: "arrow.clockwise")

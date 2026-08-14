@@ -58,17 +58,19 @@ struct PlayTabView: View {
                             .font(.caption2.weight(.bold))
                             .tracking(1.5)
                             .foregroundStyle(AppTheme.muted)
-                        Button {
-                            presentedFullGame = true
-                        } label: {
-                            Label(
-                                access.isUnlocked ? "FULL" : "\(access.gamesRemainingToday) FREE",
-                                systemImage: access.isUnlocked ? "checkmark.seal.fill" : "gamecontroller.fill"
-                            )
-                            .font(.caption2.weight(.bold))
+                        // Full Game is a one-time unlock — once bought, there's nothing left
+                        // to tap this badge for, so it goes away rather than sticking around
+                        // as a dead "FULL" pill.
+                        if !access.isUnlocked {
+                            Button {
+                                presentedFullGame = true
+                            } label: {
+                                Label("\(access.gamesRemainingToday) FREE", systemImage: "gamecontroller.fill")
+                                    .font(.caption2.weight(.bold))
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(PlayerTheme.all[0].color)
                         }
-                        .buttonStyle(.bordered)
-                        .tint(access.isUnlocked ? PlayerTheme.all[2].color : PlayerTheme.all[0].color)
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
