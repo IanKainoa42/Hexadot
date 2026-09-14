@@ -57,9 +57,10 @@ xcodebuild -project CascadeHex.xcodeproj -scheme CascadeHex \
   purchase fails "temporarily unavailable." Test IAP through Xcode/the scheme.
 - **GameKit gotcha:** re-calling `GKLocalPlayer.authenticateHandler` / `authenticate()`
   after a failed attempt does **not** re-invoke the handler — code awaiting a completion
-  token after a retry hangs forever. `GameCenterService` presents Apple's
-  `GKTurnBasedMatchmakerViewController` when `canPlayOnline`, else a guidance alert.
-  A signed-out simulator cannot reach the authenticated matchmaker path.
+  token after a retry hangs forever. Online play is **invite-only** via `invitePlayers` —
+  no Quick Match or `GKTurnBasedMatchmakerViewController`. The custom friend picker in
+  `NewGameFlowView` lets players choose 1–3 Game Center friends; no strangers can join.
+  A signed-out simulator cannot reach the authenticated invite path.
 
 ## Audio
 

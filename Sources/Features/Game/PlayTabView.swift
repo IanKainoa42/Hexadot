@@ -383,7 +383,7 @@ struct PlayTabView: View {
 
     private func backToMyGames() {
         gameCenter.leaveMatch()
-        hasActiveGame = true
+        hasActiveGame = false
         selectedTab = .myGames
     }
 
