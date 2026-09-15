@@ -65,7 +65,7 @@ final class CascadeHexUITests: XCTestCase {
         let pendingInvitation = app.buttons["online-match-preview-invited"]
         XCTAssertTrue(pendingInvitation.waitForExistence(timeout: 2))
         XCTAssertTrue(pendingInvitation.label.contains("Waiting for 2 invited players"))
-        XCTAssertTrue(pendingInvitation.label.contains("Board locked until everyone accepts"))
+        XCTAssertTrue(pendingInvitation.label.contains("Tap to see who's accepted"))
 
         app.swipeDown()
         app.buttons["Chat with Jamie"].tap()
