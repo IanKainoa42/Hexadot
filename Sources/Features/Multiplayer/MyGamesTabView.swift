@@ -1,16 +1,23 @@
 import SwiftUI
 
 /// The online home: existing Game Center matches, grouped by phase, plus chat and
-/// resign/remove controls. Starting a *new* online game lives in `NewGameFlowView`
-/// (reached from the Play tab), not here — this tab is the list, full stop.
+/// resign/remove controls. Now also provides a primary "Challenge a Friend" action
+/// for the invite-only multiplayer model, and rematch options for finished games.
 struct MyGamesTabView: View {
     let gameCenter: GameCenterService
+    let access: GameAccessStore
+    let preferences: AppPreferencesStore
     let onOpenMatch: (String) async -> Void
+    /// Called after a new invite-only match is created (either new or rematch).
+    let onInviteSent: () -> Void
 
     @State private var pendingAction: MatchAction?
     @State private var actionError: String?
     @State private var selectedChat: ChatRoute?
     @State private var selectedWaiting: WaitingRoute?
+    @State private var showChallengeSheet = false
+    @State private var rematchTarget: RematchTarget?
+    @State private var isRematchSubmitting = false
 
     private struct ChatRoute: Identifiable, Hashable {
         let matchID: String
@@ -20,6 +27,13 @@ struct MyGamesTabView: View {
 
     private struct WaitingRoute: Identifiable, Hashable {
         let matchID: String
+        var id: String { matchID }
+    }
+
+    private struct RematchTarget: Identifiable {
+        let matchID: String
+        let opponentIDs: [String]
+        let opponentNames: [String]
         var id: String { matchID }
     }
 
@@ -70,6 +84,7 @@ struct MyGamesTabView: View {
                         .listRowBackground(Color.clear)
                     }
                 } else {
+                    challengeFriendSection
                     matchSections
                 }
 
@@ -116,6 +131,14 @@ struct MyGamesTabView: View {
                     onOpenMatch: onOpenMatch
                 )
             }
+            .sheet(isPresented: $showChallengeSheet) {
+                ChallengeFromMyGamesSheet(
+                    gameCenter: gameCenter,
+                    access: access,
+                    preferences: preferences,
+                    onInviteSent: onInviteSent
+                )
+            }
             .confirmationDialog(
                 pendingAction?.title ?? "",
                 isPresented: Binding(
@@ -133,6 +156,24 @@ struct MyGamesTabView: View {
             } message: {
                 Text(pendingAction?.message ?? "")
             }
+            .confirmationDialog(
+                rematchDialogTitle,
+                isPresented: Binding(
+                    get: { rematchTarget != nil },
+                    set: { if !$0 { rematchTarget = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                if let target = rematchTarget {
+                    Button("Challenge Again") {
+                        sendRematch(to: target)
+                    }
+                    .disabled(isRematchSubmitting)
+                    Button("Cancel", role: .cancel) {}
+                }
+            } message: {
+                Text(rematchDialogMessage)
+            }
             .alert("Game Center", isPresented: Binding(
                 get: { actionError != nil },
                 set: { if !$0 { actionError = nil } }
@@ -141,6 +182,52 @@ struct MyGamesTabView: View {
             } message: {
                 Text(actionError ?? "")
             }
+        }
+    }
+
+    private var rematchDialogTitle: String {
+        guard let target = rematchTarget else { return "Rematch?" }
+        if target.opponentNames.count == 1 {
+            return "Challenge \(target.opponentNames[0]) again?"
+        }
+        return "Challenge these players again?"
+    }
+
+    private var rematchDialogMessage: String {
+        guard let target = rematchTarget else { return "" }
+        if target.opponentNames.count == 1 {
+            return "Sends a new invite to \(target.opponentNames[0]). They'll see it in their My Games."
+        }
+        return "Sends a new invite to \(target.opponentNames.joined(separator: ", ")). They'll see it in their My Games."
+    }
+
+    @ViewBuilder
+    private var challengeFriendSection: some View {
+        Section {
+            Button {
+                showChallengeSheet = true
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "person.badge.plus.fill")
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(PlayerTheme.all[0].color)
+                        .frame(width: 40)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Challenge a Friend")
+                            .font(.headline)
+                            .foregroundStyle(AppTheme.ink)
+                        Text("Invite-only — only people you choose")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.muted)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .foregroundStyle(AppTheme.muted)
+                }
+                .padding(.vertical, 6)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("challenge-friend-button")
         }
     }
 
@@ -223,8 +310,21 @@ struct MyGamesTabView: View {
                 }
             }
         }
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            if match.phase == .finished, canRematch(match) {
+                Button("Rematch", systemImage: "arrow.2.squarepath") {
+                    prepareRematch(match)
+                }
+                .tint(PlayerTheme.all[0].color)
+            }
+        }
         .contextMenu {
             if match.phase == .finished {
+                if canRematch(match) {
+                    Button("Challenge Again", systemImage: "arrow.2.squarepath") {
+                        prepareRematch(match)
+                    }
+                }
                 Button("Remove from My Games", systemImage: "trash", role: .destructive) {
                     pendingAction = .remove(match)
                 }
@@ -254,6 +354,48 @@ struct MyGamesTabView: View {
                 actionError = error.localizedDescription
             }
             pendingAction = nil
+        }
+    }
+
+    private func canRematch(_ match: OnlineMatchSummary) -> Bool {
+        let opponentIDs = match.opponents.map(\.id)
+        guard !opponentIDs.isEmpty else { return false }
+        let knownIDs = Set(gameCenter.inviteCandidates.map(\.id))
+        return opponentIDs.allSatisfy { knownIDs.contains($0) }
+    }
+
+    private func prepareRematch(_ match: OnlineMatchSummary) {
+        let opponentIDs = match.opponents.map(\.id)
+        let opponentNames = match.opponents.map(\.name)
+        rematchTarget = RematchTarget(
+            matchID: match.id,
+            opponentIDs: opponentIDs,
+            opponentNames: opponentNames
+        )
+    }
+
+    private func sendRematch(to target: RematchTarget) {
+        guard !isRematchSubmitting else { return }
+        isRematchSubmitting = true
+        let players = target.opponentIDs.count + 1
+        var settings = preferences.makeGameSettings(
+            players: players,
+            aiSeats: Array(repeating: false, count: players)
+        )
+        settings.turnMemory = .off
+        Task {
+            do {
+                try await gameCenter.invitePlayers(recipientIDs: target.opponentIDs, settings: settings)
+                isRematchSubmitting = false
+                rematchTarget = nil
+                if gameCenter.activeMatch == nil {
+                    onInviteSent()
+                }
+            } catch {
+                actionError = error.localizedDescription
+                isRematchSubmitting = false
+                rematchTarget = nil
+            }
         }
     }
 }
@@ -309,13 +451,235 @@ private struct MatchRowContent: View {
     }
     private var activityText: String {
         if isAnyoneActive { return "Active in your game now" }
-        if match.phase == .matching { return "Tap to see who's accepted" }
+        if match.phase == .matching {
+            let pendingCount = match.pendingPlayerCount
+            if pendingCount == 1, let name = match.pendingPlayerNames.first {
+                return "Waiting for \(name) to respond"
+            } else if pendingCount > 0 {
+                return "Waiting for \(pendingCount) players to respond"
+            }
+            return "Tap to see invite status"
+        }
+        if match.phase == .finished {
+            return match.result ?? "Game finished"
+        }
         guard let date = match.opponents.compactMap(\.lastActive).max() ?? match.lastActivity else { return "Away" }
         return "Active \(date.formatted(.relative(presentation: .named)))"
     }
 }
 
+/// Sheet for challenging a friend directly from My Games. Streamlined version of
+/// OnlineInviteStepView that fits the My Games context (already online-authenticated,
+/// no mode selection needed).
+private struct ChallengeFromMyGamesSheet: View {
+    private static let maxInvitees = 3
+
+    let gameCenter: GameCenterService
+    let access: GameAccessStore
+    let preferences: AppPreferencesStore
+    let onInviteSent: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var selectedInviteeIDs: Set<String> = []
+    @State private var isSubmitting = false
+    @State private var invitationErrorMessage: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    HStack(spacing: 10) {
+                        Circle().fill(PlayerTheme.all[0].color).frame(width: 10, height: 10)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("You").font(.subheadline.weight(.semibold))
+                            Text("Challenging from this device")
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.muted)
+                        }
+                        Spacer()
+                        Text("PLAYER")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(PlayerTheme.all[0].color)
+                    }
+                }
+
+                Section {
+                    if gameCenter.isLoadingInviteCandidates && gameCenter.inviteCandidates.isEmpty {
+                        HStack {
+                            ProgressView()
+                            Text("Loading people you know…").foregroundStyle(AppTheme.muted)
+                            Spacer()
+                        }
+                    } else if gameCenter.inviteCandidates.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label("No known players yet", systemImage: "person.crop.circle.badge.questionmark")
+                                .font(.subheadline.weight(.semibold))
+                            Text("Open Friends & Activity to add Game Center friends, then refresh this list.")
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.muted)
+                        }
+                    } else {
+                        ForEach(gameCenter.inviteCandidates) { candidate in
+                            inviteCandidateRow(candidate)
+                        }
+                    }
+                } header: {
+                    Text("Choose Opponents")
+                } footer: {
+                    Text("Choose one to three people — only they receive invitations. No strangers can join.")
+                }
+
+                Section {
+                    HStack(spacing: 10) {
+                        Button {
+                            gameCenter.showFriendsAndActivity()
+                        } label: {
+                            Label("Friends & Activity", systemImage: "person.2.fill")
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("my-games-gc-friends-activity")
+
+                        if gameCenter.friendsAccessState == .notDetermined {
+                            Button {
+                                Task { await gameCenter.refreshInviteCandidates(requestFriendsAccess: true) }
+                            } label: {
+                                Label("Show My Friends", systemImage: "checkmark.shield")
+                            }
+                            .buttonStyle(.bordered)
+                            .disabled(gameCenter.isLoadingInviteCandidates)
+                        }
+                    }
+
+                    if gameCenter.friendsAccessState == .denied || gameCenter.friendsAccessState == .restricted {
+                        Text("Game Center friend-list access is off. Recent players can still appear here.")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.muted)
+                    }
+
+                    if let error = gameCenter.inviteCandidatesError {
+                        Label(error, systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
+                }
+
+                if let invitationErrorMessage {
+                    Section {
+                        Label(invitationErrorMessage, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(AppTheme.backgroundGradient.ignoresSafeArea())
+            .navigationTitle("Challenge a Friend")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        sendInvitations()
+                    } label: {
+                        if isSubmitting {
+                            ProgressView()
+                        } else {
+                            Text(sendInvitesTitle)
+                        }
+                    }
+                    .fontWeight(.bold)
+                    .disabled(!gameCenter.canPlayOnline || isSubmitting || selectedInviteeIDs.isEmpty)
+                    .accessibilityIdentifier("my-games-send-invitations")
+                }
+            }
+            .task {
+                await gameCenter.refreshInviteCandidates()
+            }
+        }
+    }
+
+    private var sendInvitesTitle: String {
+        if selectedInviteeIDs.isEmpty { return "Choose" }
+        if selectedInviteeIDs.count == 1,
+           let name = gameCenter.inviteCandidates.first(where: { selectedInviteeIDs.contains($0.id) })?.name {
+            return "Invite \(name)"
+        }
+        return "Invite \(selectedInviteeIDs.count)"
+    }
+
+    private func inviteCandidateRow(_ candidate: OnlineInviteCandidate) -> some View {
+        let isSelected = selectedInviteeIDs.contains(candidate.id)
+        let selectionIsFull = selectedInviteeIDs.count >= Self.maxInvitees && !isSelected
+        return Button {
+            if isSelected {
+                selectedInviteeIDs.remove(candidate.id)
+            } else if !selectionIsFull {
+                selectedInviteeIDs.insert(candidate.id)
+            }
+            invitationErrorMessage = nil
+        } label: {
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(candidate.isActiveNow ? Color.green : AppTheme.muted.opacity(0.55))
+                    .frame(width: 10, height: 10)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(candidate.name)
+                        .font(.subheadline.weight(.semibold))
+                    Text(candidate.activityText)
+                        .font(.caption)
+                        .foregroundStyle(candidate.isActiveNow ? Color.green : AppTheme.muted)
+                }
+                Spacer()
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isSelected ? PlayerTheme.all[0].color : AppTheme.muted)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(selectionIsFull)
+        .accessibilityLabel(
+            "\(candidate.name), \(candidate.activityText), \(isSelected ? "Selected" : "Not selected")"
+        )
+    }
+
+    private func sendInvitations() {
+        guard !selectedInviteeIDs.isEmpty else { return }
+        isSubmitting = true
+        invitationErrorMessage = nil
+        let players = selectedInviteeIDs.count + 1
+        var settings = preferences.makeGameSettings(
+            players: players,
+            aiSeats: Array(repeating: false, count: players)
+        )
+        settings.turnMemory = .off
+        let recipientIDs = Array(selectedInviteeIDs)
+
+        Task {
+            do {
+                try await gameCenter.invitePlayers(recipientIDs: recipientIDs, settings: settings)
+                isSubmitting = false
+                dismiss()
+                if gameCenter.activeMatch == nil {
+                    onInviteSent()
+                }
+            } catch {
+                invitationErrorMessage = error.localizedDescription
+                isSubmitting = false
+            }
+        }
+    }
+}
+
 #Preview {
-    MyGamesTabView(gameCenter: GameCenterService(), onOpenMatch: { _ in })
-        .preferredColorScheme(.dark)
+    MyGamesTabView(
+        gameCenter: GameCenterService(),
+        access: GameAccessStore(),
+        preferences: AppPreferencesStore(),
+        onOpenMatch: { _ in },
+        onInviteSent: {}
+    )
+    .preferredColorScheme(.dark)
 }
