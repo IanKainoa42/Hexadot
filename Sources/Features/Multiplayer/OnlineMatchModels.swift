@@ -61,9 +61,9 @@ struct OnlineSeatSummary: Identifiable, Equatable, Sendable {
         var label: String {
             switch self {
             case .you: "You"
-            case .accepted: "Accepted"
-            case .invited: "Invited"
-            case .open: "Open seat"
+            case .accepted: "Joined"
+            case .invited: "Invite Pending"
+            case .open: "Open Seat"
             }
         }
 
@@ -125,14 +125,14 @@ struct OnlineMatchSummary: Identifiable, Equatable, Sendable {
     var statusText: String {
         switch phase {
         case .yourTurn: "Your move"
-        case .waiting: currentPlayerName.map { "Waiting for \($0)" } ?? "Waiting for opponent"
+        case .waiting: currentPlayerName.map { "Waiting for \($0)'s move" } ?? "Waiting for opponent's move"
         case .matching:
             if pendingPlayerCount == 1, let name = pendingPlayerNames.first {
-                "Waiting for \(name) to accept"
+                "Invite sent to \(name)"
             } else if pendingPlayerCount == 1 {
-                "Waiting for 1 invited player"
+                "Invite sent — waiting for reply"
             } else {
-                "Waiting for \(pendingPlayerCount) invited players"
+                "Invites sent to \(pendingPlayerCount) players"
             }
         case .finished: result ?? "Game finished"
         }

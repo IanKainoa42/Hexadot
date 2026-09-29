@@ -39,9 +39,15 @@ struct RootTabView: View {
                     .tabItem { Label("Play", systemImage: "hexagon.fill") }
                     .tag(AppTab.play)
 
-                    MyGamesTabView(gameCenter: gameCenter, onOpenMatch: openOnlineMatch)
-                        .tabItem { Label("My Games", systemImage: "person.2.fill") }
-                        .tag(AppTab.myGames)
+                    MyGamesTabView(
+                        gameCenter: gameCenter,
+                        access: access,
+                        preferences: preferences,
+                        onOpenMatch: openOnlineMatch,
+                        onInviteSent: {}
+                    )
+                    .tabItem { Label("My Games", systemImage: "person.2.fill") }
+                    .tag(AppTab.myGames)
 
                     SettingsTabView(preferences: preferences)
                         .tabItem { Label("Settings", systemImage: "gearshape.fill") }

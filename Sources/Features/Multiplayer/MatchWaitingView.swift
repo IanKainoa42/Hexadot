@@ -55,13 +55,11 @@ struct MatchWaitingView: View {
     private var waitingPanel: some View {
         VStack(spacing: 16) {
             VStack(spacing: 6) {
-                ProgressView()
-                    .controlSize(.large)
-                    .tint(PlayerTheme.all[0].color)
+                waitingStatusIcon
                 Text(headline)
                     .font(.title3.bold())
                     .multilineTextAlignment(.center)
-                Text("The board opens by itself the moment everyone accepts.")
+                Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(AppTheme.muted)
                     .multilineTextAlignment(.center)
@@ -88,14 +86,70 @@ struct MatchWaitingView: View {
         .accessibilityIdentifier("match-waiting-panel")
     }
 
+    @ViewBuilder
+    private var waitingStatusIcon: some View {
+        let status = matchStatus
+        switch status {
+        case .waitingForAcceptance:
+            ProgressView()
+                .controlSize(.large)
+                .tint(PlayerTheme.all[0].color)
+        case .connectionIssue:
+            Image(systemName: "wifi.exclamationmark")
+                .font(.title)
+                .foregroundStyle(.orange)
+        case .matchCancelled:
+            Image(systemName: "xmark.circle.fill")
+                .font(.title)
+                .foregroundStyle(.red)
+        }
+    }
+
+    private enum WaitingStatus {
+        case waitingForAcceptance
+        case connectionIssue
+        case matchCancelled
+    }
+
+    private var matchStatus: WaitingStatus {
+        guard match != nil else { return .matchCancelled }
+        if let error = gameCenter.matchListError, !error.isEmpty {
+            return .connectionIssue
+        }
+        return .waitingForAcceptance
+    }
+
+    private var subtitle: String {
+        guard let match else {
+            return "This match is no longer available. The opponent may have declined or the invite expired."
+        }
+        let outstanding = match.seats.filter { !$0.status.hasAnswered }
+        let invitedCount = outstanding.filter { $0.status == .invited }.count
+        let openCount = outstanding.filter { $0.status == .open }.count
+
+        if let error = gameCenter.matchListError, !error.isEmpty {
+            return "Having trouble reaching Game Center. Check your connection and try again."
+        }
+        if invitedCount > 0 {
+            return "Your invitation was delivered. The board opens automatically when everyone accepts."
+        }
+        if openCount > 0 {
+            return "Waiting for a player to fill an open seat."
+        }
+        return "The board opens automatically when everyone is ready."
+    }
+
     private var headline: String {
-        guard let match else { return "Waiting for opponent" }
+        guard let match else { return "Match Unavailable" }
+        if let error = gameCenter.matchListError, !error.isEmpty {
+            return "Connection Issue"
+        }
         let outstanding = match.seats.filter { !$0.status.hasAnswered }
         let named = outstanding.filter { $0.status == .invited }.map(\.name)
         if named.count == 1 { return "Waiting for \(named[0])" }
-        if named.count > 1 { return "Waiting for \(named.count) invited players" }
-        if !outstanding.isEmpty { return "Waiting for a player to join" }
-        return "Waiting for opponent"
+        if named.count > 1 { return "Waiting for \(named.count) Players" }
+        if !outstanding.isEmpty { return "Waiting for Players" }
+        return "Almost Ready"
     }
 
     private func seatRow(_ seat: OnlineSeatSummary) -> some View {
