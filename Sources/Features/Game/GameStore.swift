@@ -281,10 +281,15 @@ final class GameStore {
         actionTask?.cancel()
         burstTask?.cancel()
         let token = generation
+        // Lock the turn before the task is queued, not inside it. The task starts one
+        // main-queue hop later, and in that hop a second tap, the turn timer or a board
+        // reset could still act on a turn that already had its move.
+        isBusy = true
+        timerTask?.cancel()
         actionTask = Task { @MainActor [weak self] in
-            guard let self else { return }
-            isBusy = true
-            timerTask?.cancel()
+            // A reset (newGame, applyOnline) cancels this task and unlocks the board
+            // itself; a cancelled move must not write to the board that replaced it.
+            guard let self, !Task.isCancelled, generation == token else { return }
             mutation(&cells)
             hasMoved[currentPlayer] = true
             lastAction = move.actionLabel

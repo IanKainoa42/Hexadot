@@ -102,6 +102,27 @@ final class CascadeEngineTests: XCTestCase {
         XCTAssertEqual(store.winner, 1)
     }
 
+    /// A move is applied by a task that starts one main-queue hop after the tap. A board
+    /// reset landing in that hop cancels the task, and a cancelled move must not write to
+    /// the new board or leave it locked.
+    @MainActor
+    func testMoveCancelledByABoardResetLeavesTheNewBoardAlone() {
+        var settings = GameSettings()
+        settings.players = 2
+        settings.aiSeats = [false, false, false, false]
+        let store = GameStore()
+        store.newGame(settings: settings)
+
+        store.tapCell(0)
+        XCTAssertFalse(store.canCurrentDeviceAct, "a second tap must not get in before the move starts")
+        store.newGame(settings: settings)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+
+        XCTAssertEqual(store.cells[0], .empty)
+        XCTAssertFalse(store.isBusy)
+        XCTAssertTrue(store.canCurrentDeviceAct)
+    }
+
     private func lineSetup() throws -> (cells: [CascadeCell], adjacency: [[Int]], source: Int, target: Int) {
         let coordinates = CascadeEngine.coordinates(radius: 1)
         let adjacency = CascadeEngine.adjacency(for: coordinates)
