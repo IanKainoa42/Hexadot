@@ -54,6 +54,25 @@ final class OnlineSettingsTests: XCTestCase {
         XCTAssertFalse(joiner.settings.hintsEnabled, "hints are a personal aid")
     }
 
+    /// `applyOnline` takes speed and hints from the store's own settings, so leaving one
+    /// match must not reset them: the next match opened in the same session reads them.
+    func testPersonalPreferencesSurviveLeavingAnOnlineMatch() throws {
+        let host = snapshotStore()
+        let snapshot = try XCTUnwrap(host.onlineSnapshot())
+
+        let player = snapshotStore()
+        player.settings.speed = .fast
+        player.settings.hintsEnabled = true
+        player.applyOnline(snapshot: snapshot, localSeat: 1)
+        player.leaveOnlineMatch()
+        XCTAssertFalse(player.isOnlineGame)
+
+        player.applyOnline(snapshot: snapshot, localSeat: 1)
+
+        XCTAssertEqual(player.settings.speed, .fast)
+        XCTAssertTrue(player.settings.hintsEnabled, "hints must still be on for the second match")
+    }
+
     /// Online turns can be hours apart, so a countdown that skips your turn is nonsense.
     func testTurnMemoryIsAlwaysOffOnline() {
         let store = snapshotStore()

@@ -750,7 +750,13 @@ final class GameStore {
     }
 
     func leaveOnlineMatch() {
-        newGame(settings: GameSettings())
+        // Speed and hints are this player's own; applyOnline reads them back from
+        // `settings` for the next match, so a reset to the defaults here turned hints
+        // off for every match opened after the first one in a session.
+        var fresh = GameSettings()
+        fresh.speed = settings.speed
+        fresh.hintsEnabled = settings.hintsEnabled
+        newGame(settings: fresh)
     }
 
     private func normalizedOnlineSeatNames(
