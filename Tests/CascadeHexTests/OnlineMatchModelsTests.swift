@@ -38,7 +38,7 @@ final class OnlineMatchModelsTests: XCTestCase {
         )
 
         XCTAssertEqual(summary.title, "Jamie, Morgan +1")
-        XCTAssertEqual(summary.statusText, "Waiting for Morgan")
+        XCTAssertEqual(summary.statusText, "Waiting for Morgan's move")
     }
 
     func testFinishedMatchUsesResultAsStatus() {
@@ -73,7 +73,7 @@ final class OnlineMatchModelsTests: XCTestCase {
         )
 
         XCTAssertEqual(summary.title, "Jamie")
-        XCTAssertEqual(summary.statusText, "Waiting for Jamie to accept")
+        XCTAssertEqual(summary.statusText, "Invite sent to Jamie")
     }
 
     func testInviteCandidateNeverClaimsGeneralOnlinePresence() {
